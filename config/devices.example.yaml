@@ -1,0 +1,39 @@
+# Not read by any service yet: the running configuration is system.example.conf.
+# Example device configuration. Copy to devices.yaml (ignored by git) and edit for your setup.
+# Values here are placeholders for planning, not verified instrument protocols.
+
+system:
+  name: meddesk-prototype
+  mode: simulated          # simulated | hardware
+
+devices:
+  - id: 1
+    name: ecg
+    adapter: ecg
+    transport: tcp
+    address: 0.0.0.0:5001
+    simulated: true
+    signals: [ecg_waveform, heart_rate]
+
+  - id: 2
+    name: spo2
+    adapter: spo2
+    transport: tcp
+    address: 0.0.0.0:5002
+    simulated: true
+    signals: [spo2]
+
+  - id: 3
+    name: bp
+    adapter: bp
+    transport: udp
+    address: 0.0.0.0:5003
+    simulated: true
+    signals: [nibp_systolic, nibp_diastolic]
+
+supervision:
+  stale_after_ms: 2000     # matches the disconnection target in docs/benchmarks.md
+  restart_timeout_ms: 3000
+
+recorder:
+  path: ./data/recordings

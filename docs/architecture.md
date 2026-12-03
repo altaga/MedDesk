@@ -1,0 +1,68 @@
+# Architecture
+
+MedDesk is split into independent processes running on QNX (Raspberry Pi 5, or QEMU for
+virtual runs). Each process has one job and communicates only through the message bus.
+
+```
+ ECG instrument ──TCP──┐
+ SpO₂ instrument ──TCP──┼─► Adapter processes ─┐
+ BP instrument ───UDP──┘                       │  Native QNX message bus
+                                               ▼  (priority-aware IPC, timestamps)
+                         Supervisor ◄── health pulses ──► Recorder (local, offline)
+                                               │
+                                               ▼
+                                 Gateway (HTTP / WebSocket API)
+                                               │
+                                               ▼
+                                 Dashboard (React + TypeScript)
+```
+
+## Components
+
+| Component | Location | Responsibility |
+| --- | --- | --- |
+| Adapters | [services/adapters/](../services/adapters/) | Read one instrument protocol, convert to the common measurement format, timestamp on arrival |
+| Common types | [services/common/](../services/common/) | Measurement contract shared by every component |
+| Bus | [services/bus/](../services/bus/) | Wrapper around QNX native messages (`MsgSend` / `MsgReceive`) and heartbeat pulses |
+| Supervisor | [services/supervisor/](../services/supervisor/) | Restarts services that exit and kills those that stop sending heartbeats (adapters themselves mark stale streams) |
+| Recorder | [services/recorder/](../services/recorder/) | Stores measurements locally so the system works without network |
+| Gateway | [services/gateway/](../services/gateway/) | Serves measurements and device health over HTTP and WebSocket |
+| Dashboard | [dashboard/](../dashboard/) | Live view of streams and their health |
+| Simulators | [simulators/](../simulators/) | Replay recorded or synthetic physiological data through the same protocols |
+
+## Design principles
+
+1. **Isolation.** A failing adapter must not affect other streams.
+2. **Explicit unavailability.** When a stream is lost, the system marks it as unavailable; it never
+   holds or repeats old values as if they were current.
+3. **Timestamps at the edge.** Every measurement carries the time it was received by the gateway.
+4. **Local first.** Processing and recording continue without internet or an upstream network. If the
+   link to an instrument is lost, its stream is marked unavailable until it returns.
+5. **Measure, don't assume.** Reliability claims come from benchmarks in [benchmarks.md](benchmarks.md).
+
+## Requirements that justify QNX
+
+R1 and R3 (plus the optional extra R2) are defined in the [README](../README.md#why-qnx-two-requirements).
+Evidence and limits are in the [comparison report](research/qnx-linux-comparison.md). The design rules
+below follow from the measurements.
+
+| Rule | Reason | Serves |
+| --- | --- | --- |
+| Critical paths between adapters, bus, supervisor and recorder use native messages (`MsgSend`), **never** sockets, pipes or POSIX queues | only native messages passed the caller's priority to a starved server; the others waited about 14.5 s | R1 |
+| Acquisition, bus, supervisor and recorder run at priorities **strictly above** any other CPU-bound work | with equal priorities, adapter restart took a median of 0.8 s and the ECG stream collapsed | R1, R3 |
+| Internal paths (bus, supervisor, recorder) do not depend on the network stack (`io-sock`) | keeps the optional R2 scene possible | R2 (optional) |
+| The recorder writes in batches | `fsync` per record is far too slow for 250 samples/s | local recording |
+
+R2 is optional: restoring `io-sock` has been done once, by a script. Instruments use the network, so
+all of them stop while it is down.
+
+## Measurement contract
+
+The shared type is defined in [services/common/include/meddesk/measurement.h](../services/common/include/meddesk/measurement.h).
+Changing it is an architectural decision and needs a record in [decisions/](decisions/).
+
+## Open questions
+
+- Protocols of real instruments (the prototype uses [MDSIM1](protocols.md)).
+- Whether the gateway API is HTTP-only or also exposes a WebSocket stream for every signal.
+- Retention and protection of recordings.

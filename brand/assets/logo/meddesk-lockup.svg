@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 64" role="img" aria-labelledby="title">
+  <title id="title">MedDesk</title>
+  <!-- Provisional: the wordmark is live text. Outline it to paths before any release (see docs/brand-spec.md). -->
+  <style>
+    .ring { fill: none; stroke: #0B6E6C; stroke-width: 4; }
+    .pulse { fill: none; stroke: #0F2A2E; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+    .word { fill: #0F2A2E; font-family: "Inter", "Segoe UI", system-ui, sans-serif; font-size: 34px; font-weight: 600; letter-spacing: -0.5px; }
+    @media (prefers-color-scheme: dark) {
+      .ring { stroke: #4FC3BE; }
+      .pulse { stroke: #F7F9F8; }
+      .word { fill: #F7F9F8; }
+    }
+  </style>
+  <circle class="ring" cx="32" cy="32" r="28"/>
+  <path class="pulse" d="M10 34H22L27 24L33 44L38 30L41 34H54"/>
+  <text class="word" x="74" y="43">MedDesk</text>
+</svg>

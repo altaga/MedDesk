@@ -1,0 +1,2 @@
+# Keep LF line endings on every platform: scripts and sources are copied to the QNX target.
+* text=auto eol=lf

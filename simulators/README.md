@@ -1,0 +1,15 @@
+# Instrument simulators
+
+Development and demo tools that stand in for the ECG, SpO₂ and blood pressure instruments. They replay
+recorded public data (for example PhysioNet) or generate synthetic signals, and send them over the same
+protocols the adapters expect.
+
+Rules:
+
+- Simulators are **development tools**. They are never imported by services under `services/`.
+- Every simulated stream is identified as simulated in its configuration (`simulated: true` in the device config),
+  and the dashboard shows that status from the data, not from hard-coded labels in product code.
+- Public datasets keep their own license and citation; record them in `docs/` before use.
+
+Status: synthetic ECG, SpO₂ and blood pressure are implemented (`python -m meddesk_sim --host <address>`).
+Recorded public datasets are not replayed yet.

@@ -1,0 +1,40 @@
+# Build output
+build/
+out/
+*.o
+*.obj
+*.a
+*.so
+*.exe
+*.elf
+
+# Local configuration and data (may contain real device addresses or recordings)
+config/devices.yaml
+data/
+*.recording
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# Node / dashboard
+node_modules/
+dist/
+.vite/
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Secrets and credentials: never commit
+.env
+.env.*
+*.pem
+*.key

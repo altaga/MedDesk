@@ -1,0 +1,45 @@
+cmake_minimum_required(VERSION 3.20)
+project(meddesk_services LANGUAGES C CXX)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE RelWithDebInfo)
+endif()
+if(NOT MSVC)
+  add_compile_options(-Wall -Wextra)
+endif()
+
+# Shared measurement contract and recording format. Header-only, portable.
+add_library(meddesk_common INTERFACE)
+target_include_directories(meddesk_common INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/common/include)
+
+# Recording verifier: portable, builds on any host.
+add_executable(md_dump recorder/md_dump.c)
+target_link_libraries(md_dump PRIVATE meddesk_common)
+
+# Everything that uses QNX IPC is built only for QNX.
+if(CMAKE_SYSTEM_NAME STREQUAL "QNX")
+  # QNX declares its extensions only when this is defined alongside -std=c11.
+  add_compile_definitions(_QNX_SOURCE)
+
+  add_library(meddesk_bus STATIC bus/bus.c)
+  target_include_directories(meddesk_bus PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/bus/include)
+  target_link_libraries(meddesk_bus PUBLIC meddesk_common)
+
+  add_library(meddesk_adapter STATIC adapters/common/adapter.c)
+  target_include_directories(meddesk_adapter PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/adapters/common/include)
+  target_link_libraries(meddesk_adapter PUBLIC meddesk_bus socket)
+
+  foreach(name ecg spo2 bp)
+    add_executable(meddesk-adapter-${name} adapters/${name}/${name}.c)
+    target_link_libraries(meddesk-adapter-${name} PRIVATE meddesk_adapter m)
+  endforeach()
+
+  add_executable(meddesk-recorder recorder/recorder.c)
+  target_link_libraries(meddesk-recorder PRIVATE meddesk_bus)
+
+  add_executable(meddesk-supervisor supervisor/supervisor.c)
+  target_link_libraries(meddesk-supervisor PRIVATE meddesk_bus)
+endif()

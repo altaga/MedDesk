@@ -1,0 +1,19 @@
+# Instrument protocol of the prototype: MDSIM1
+
+MDSIM1 is the protocol spoken by our **simulators**. It is not the protocol of any real instrument.
+Its identity line declares the data as simulated; adapters accept nothing without a known identity.
+A real instrument needs its own adapter parser.
+
+ASCII, one message per line, at most 128 bytes. The gateway listens; the instrument connects.
+
+| Stream | Transport | Identity | Data |
+| --- | --- | --- | --- |
+| ECG | TCP 5001 | `HELLO MDSIM1 ecg simulated=1` once per connection | `ECG <seq> <millivolts> <bpm>` |
+| SpO₂ | TCP 5002 | `HELLO MDSIM1 spo2 simulated=1` once per connection | `SPO2 <seq> <percent>` |
+| Blood pressure | UDP 5003 | in every datagram | `MDSIM1 BP simulated=1 <seq> <systolic> <diastolic>` |
+
+Values outside these ranges are rejected: ECG −10…10 mV, heart rate 0…350, SpO₂ 0…100 %, systolic
+30…300, diastolic 10…200 and below systolic.
+
+**Security limitation:** the link has no authentication or encryption. Use it only on an isolated test
+network. The adapter option `--allow <ip>` accepts data from a single source address.
