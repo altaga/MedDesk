@@ -11,5 +11,5 @@ Rules:
   and the dashboard shows that status from the data, not from hard-coded labels in product code.
 - Public datasets keep their own license and citation; record them in `docs/` before use.
 
-Status: synthetic ECG, SpO₂ and blood pressure are implemented (`python -m meddesk_sim --host <address>`).
-Recorded public datasets are not replayed yet.
+Status: synthetic ECG, SpO₂ and blood pressure (`python -m meddesk_sim --host <address>`) and replay of
+BIDMC-style CSV files (`python -m meddesk_sim.replay`, see [datasets](../docs/datasets.md)).

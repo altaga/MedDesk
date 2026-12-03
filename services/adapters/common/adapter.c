@@ -18,12 +18,37 @@
 #include "meddesk/bus.h"
 
 #define LINE_MAX_LEN 128
+#define LATENCY_BUCKETS 20000           /* 1 us each; slower sends are counted in the last one */
+
+/* Time each publish took, from sending until the recorder had accepted it. */
+static uint32_t latency[LATENCY_BUCKETS];
+static unsigned long long latency_count;
+static uint64_t latency_max_ns;
+
+static void measure(uint64_t ns)
+{
+    uint64_t us = ns / 1000u;
+    latency[us < LATENCY_BUCKETS ? us : LATENCY_BUCKETS - 1]++;
+    latency_count++;
+    if (ns > latency_max_ns) latency_max_ns = ns;
+}
+
+static unsigned percentile(double p)
+{
+    unsigned long long seen = 0, want = (unsigned long long)(p * (double)latency_count);
+    for (unsigned i = 0; i < LATENCY_BUCKETS; i++) {
+        seen += latency[i];
+        if (seen > want) return i + 1;      /* upper edge of the bucket */
+    }
+    return LATENCY_BUCKETS;
+}
 
 typedef struct state {
     const md_adapter_def_t *def;
     uint32_t device_id;
     int recorder, supervisor, service_id;
-    int available, simulated, announced;
+    int available, simulated, announced, announced_simulated;
+    uint32_t stale_ms;
     uint64_t last_data_ns, last_beat_ns;
     unsigned long long published, dropped, rejected;
 } state_t;
@@ -38,15 +63,19 @@ static int publish(state_t *st, const md_msg_t *msg)
         st->announced = 0;
     }
     if (st->recorder < 0) return -1;
-    if (msg->type == MD_MSG_DATA && !st->announced) {
+    if (msg->type == MD_MSG_DATA && (!st->announced || st->announced_simulated != st->simulated)) {
         md_msg_t hello = { .type = MD_MSG_HELLO };
         hello.u.hello.device_id = st->device_id;
         hello.u.hello.simulated = (uint32_t)st->simulated;
+        hello.u.hello.stale_ms = st->stale_ms;
         snprintf(hello.u.hello.name, sizeof hello.u.hello.name, "%s", st->def->name);
         if (md_bus_send(st->recorder, &hello) != 0) goto broken;
         st->announced = 1;
+        st->announced_simulated = st->simulated;
     }
+    uint64_t before = md_now_ns();
     if (md_bus_send(st->recorder, msg) != 0) goto broken;
+    measure(md_now_ns() - before);
     return 0;
 broken:
     md_bus_close(st->recorder);
@@ -145,6 +174,8 @@ int md_adapter_run(const md_adapter_def_t *def, int argc, char **argv)
         fprintf(stderr, "%s: --port, --device-id and --stale-ms are required\n", def->name);
         return 2;
     }
+    st.stale_ms = (uint32_t)stale_ms;
+    setvbuf(stderr, NULL, _IOLBF, 0);
     signal(SIGTERM, on_term);
     signal(SIGPIPE, SIG_IGN);
 
@@ -231,5 +262,8 @@ int md_adapter_run(const md_adapter_def_t *def, int argc, char **argv)
     }
     fprintf(stderr, "%s: stopped, published=%llu dropped=%llu rejected=%llu\n",
             def->name, st.published, st.dropped, st.rejected);
+    if (latency_count)
+        fprintf(stderr, "%s: publish_us n=%llu p50<=%u p99<=%u p999<=%u max=%.1f\n", def->name, latency_count,
+                percentile(0.50), percentile(0.99), percentile(0.999), (double)latency_max_ns / 1e3);
     return 0;
 }

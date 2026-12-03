@@ -7,9 +7,9 @@ normalizes it into one timestamped format, and keeps running when a single devic
 software component fails. Each instrument is handled by its own isolated process, so a crash in
 one acquisition path does not stop the others.
 
-> **Status: early prototype.** Adapters, bus, supervisor and recorder run on QNX with simulated
-> instruments. The gateway and the dashboard do not exist yet. MedDesk is **not a medical device**, is not
-> validated for clinical use, and must not be used to make clinical decisions. See [docs/safety-scope.md](docs/safety-scope.md).
+> **Status: early prototype.** Adapters, bus, supervisor, recorder, gateway and dashboard run on QNX with
+> simulated instruments. MedDesk is **not a medical device**, is not validated for clinical use, and must
+> not be used to make clinical decisions. See [docs/safety-scope.md](docs/safety-scope.md).
 
 ## Scope of the prototype
 
@@ -24,9 +24,9 @@ management, and integration with any specific commercial device until documented
 ## Why QNX: two requirements
 
 QNX is not the only way to build a gateway like this. We use it because the product requires the
-following, and the prototype and demo must prove each one. They are **requirements, not achieved
-features**: so far they have only been exercised in throwaway experiments
-([measured comparison with Linux](docs/research/qnx-linux-comparison.md)).
+following, and the prototype and demo must prove each one. What the product itself has measured is in
+[benchmarks](docs/benchmarks.md); the case for QNX over Linux rests on the
+[measured comparison with Linux](docs/research/qnx-linux-comparison.md).
 
 | # | Requirement | Prototype target |
 | --- | --- | --- |
@@ -56,31 +56,51 @@ hardware.
 - [Architecture](docs/architecture.md)
 - [Why QNX: measured comparison with Linux](docs/research/qnx-linux-comparison.md) (source of truth for any QNX claim)
 - [Safety scope and limitations](docs/safety-scope.md)
-- [Benchmark targets](docs/benchmarks.md)
+- [Benchmarks: targets and measured results](docs/benchmarks.md)
 - [Roadmap](docs/roadmap.md)
 - [Architecture decision records](docs/decisions/)
+- [Public datasets](docs/datasets.md), [demo script](docs/submission/demo-script.md), [pitch](docs/submission/pitch.md)
 - [Brand specification](brand/docs/brand-spec.md) and [naming status](brand/docs/naming.md)
 
-## Development
+## Run it
 
-On the QNX target:
+Build the dashboard on a computer with Node.js and copy `dashboard/dist` to the same place on the target:
+
+```sh
+cd dashboard && npm install && npm run build
+```
+
+On the QNX target, from the repository:
 
 ```sh
 cmake -S services -B build
 cmake --build build
-mkdir -p data/recordings
-sudo ./build/meddesk-supervisor --config config/system.example.conf --bin "$PWD/build"
+sudo sh scripts/install.sh
+sudo /usr/local/meddesk/bin/meddesk-supervisor --config config/system.example.conf --bin /usr/local/meddesk/bin
 ```
 
-On another computer on the same isolated network:
+Add `--fault-injection` only for demos and tests: it lets an operator kill, freeze and load the system.
+
+Instruments are simulated from another computer on the same isolated network:
 
 ```sh
 cd simulators
-python -m meddesk_sim --host <gateway address> --duration 60
+python -m meddesk_sim --host <target address> --duration 600
 ```
 
-Stop the supervisor with Ctrl+C, then check the recordings (owned by root) with
-`sudo ./build/md_dump data/recordings/*.mdr`.
+Open the dashboard through SSH (the gateway listens on the target's loopback interface only), and sign in
+with one of the keys the gateway created:
+
+```sh
+ssh -L 8080:127.0.0.1:8080 <target>        # then open http://localhost:8080
+ssh <target> sudo cat <repository>/data/secrets/viewer.key
+```
+
+Stop the supervisor with Ctrl+C. Check the recordings (owned by root) with
+`sudo ./build/md_dump data/recordings/*.mdr`, and export them with
+`python scripts/export_fhir.py <files> -o bundle.json` (experimental, not validated as FHIR).
+
+Tests are listed in [tests/](tests/).
 
 ## License
 

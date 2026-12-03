@@ -16,6 +16,7 @@
 #define MD_REC_MAGIC "MDR1"
 #define MD_REC_MEASUREMENT 1u
 #define MD_REC_DEVICE 2u
+#define MD_REC_CLOCK 3u
 #define MD_REC_MAX_PAYLOAD 64u
 
 typedef struct md_rec_measurement {
@@ -32,6 +33,12 @@ typedef struct md_rec_device {
     uint32_t simulated;
     char name[16];
 } md_rec_device_t;
+
+/* Relates the monotonic timestamps of measurements to wall-clock time, as the gateway knew it. */
+typedef struct md_rec_clock {
+    uint64_t monotonic_ns;
+    uint64_t unix_ns;
+} md_rec_clock_t;
 
 static inline uint32_t md_crc32(uint32_t crc, const void *data, size_t n)
 {

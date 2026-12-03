@@ -38,19 +38,23 @@ def paced(period: float, stop: threading.Event):
 
 def tcp_stream(name, host, port, period, line, stop, pause):
     """Sends one TCP stream, reconnecting whenever the gateway side restarts."""
-    sent = 0
+    sent = failed = 0
     sock = None
     for seq, t in paced(period, stop):
         if pause and pause[0] <= t < pause[1]:
             continue  # the instrument goes quiet without closing the link
+        message = line(seq, t)
+        if message is None:
+            continue  # the source has no value for this instant
         try:
             if sock is None:
                 sock = socket.create_connection((host, port), timeout=1.0)
                 sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
                 sock.sendall(f"HELLO MDSIM1 {name} simulated=1\n".encode())
-            sock.sendall((line(seq, t) + "\n").encode())
+            sock.sendall((message + "\n").encode())
             sent += 1
         except OSError:
+            failed += 1
             if sock is not None:
                 sock.close()
             sock = None
@@ -58,17 +62,26 @@ def tcp_stream(name, host, port, period, line, stop, pause):
     if sock is not None:
         sock.close()
     print(f"{name}: sent {sent} messages")
+    if failed:
+        print(f"{name}: {failed} messages could not be sent (no connection)")
 
 
 def udp_stream(host, port, period, stop):
-    sent = 0
+    sent = failed = 0
+    last = None
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
         for seq, _ in paced(period, stop):
             systolic = 118 + random.gauss(0, 3)
             diastolic = 76 + random.gauss(0, 2)
-            sock.sendto(f"MDSIM1 BP simulated=1 {seq} {systolic:.0f} {diastolic:.0f}\n".encode(), (host, port))
-            sent += 1
+            try:
+                sock.sendto(f"MDSIM1 BP simulated=1 {seq} {systolic:.0f} {diastolic:.0f}\n".encode(), (host, port))
+                sent += 1
+            except OSError as error:  # this computer's network refused it: say so and keep sending
+                failed += 1
+                last = error
     print(f"bp: sent {sent} datagrams")
+    if failed:
+        print(f"bp: {failed} datagrams could not be sent: {last}")
 
 
 def main() -> None:

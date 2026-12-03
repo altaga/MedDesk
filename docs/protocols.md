@@ -17,3 +17,9 @@ Values outside these ranges are rejected: ECG −10…10 mV, heart rate 0…350,
 
 **Security limitation:** the link has no authentication or encryption. Use it only on an isolated test
 network. The adapter option `--allow <ip>` accepts data from a single source address.
+
+## Internal bus
+
+Native QNX messages between processes on the same machine, defined in
+`services/bus/include/meddesk/bus.h` and `live.h`. Not a network protocol. The HTTP API is described in
+[services/gateway/README.md](../services/gateway/README.md).

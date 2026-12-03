@@ -1,0 +1,66 @@
+/** Gateway API. The session lives in an HttpOnly cookie; only the CSRF value is held in memory. */
+
+export type Role = "viewer" | "operator";
+export interface Session { role: Role; csrf: string }
+
+export type Quality = "good" | "degraded" | "unavailable";
+export type SignalName = "ecg_waveform" | "heart_rate" | "spo2" | "nibp_systolic" | "nibp_diastolic";
+
+export interface Signal { device: number; signal: SignalName; quality: Quality; age_ms: number; value: number | null }
+export interface Device { id: number; name: string; simulated: boolean }
+export interface Service {
+  name: string;
+  state: "healthy" | "starting" | "down";
+  priority: number;
+  restarts: number;
+  last_recovery_ms: number | null;
+}
+
+export interface Snapshot {
+  now_ms: number;
+  recorder: { up: false } | { up: true; saving: boolean; saved: number; dropped: number };
+  devices: Device[];
+  signals: Signal[];
+  supervisor: { up: false } | { up: true; fault_injection: boolean; load_remaining_ms: number };
+  services: Service[];
+  ecg: { reset: boolean; samples: [number, number | null][] };
+}
+
+export type Fault = { action: "kill" | "freeze"; service: string } | { action: "load"; seconds: number };
+
+export class ApiError extends Error {
+  constructor(readonly status: number) {
+    super(`gateway answered ${status}`);
+  }
+}
+
+async function request(path: string, init?: RequestInit): Promise<Response> {
+  const response = await fetch(path, { credentials: "same-origin", signal: AbortSignal.timeout(5000), ...init });
+  if (!response.ok) throw new ApiError(response.status);
+  return response;
+}
+
+export async function currentSession(): Promise<Session> {
+  return (await request("/api/session")).json();
+}
+
+export async function signIn(key: string): Promise<Session> {
+  const response = await request("/api/session", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ key }),
+  });
+  return response.json();
+}
+
+export async function signOut(session: Session): Promise<void> {
+  await request("/api/session", { method: "DELETE", headers: { "X-MedDesk-CSRF": session.csrf } });
+}
+
+export async function injectFault(session: Session, fault: Fault): Promise<void> {
+  await request("/api/fault", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-MedDesk-CSRF": session.csrf },
+    body: JSON.stringify(fault),
+  });
+}

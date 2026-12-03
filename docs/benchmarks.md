@@ -1,24 +1,91 @@
-# Benchmark targets
+# Benchmarks
 
-These are **engineering targets for the prototype**. They are not achieved results and not medically
-validated requirements. A target becomes a claim only after a benchmark in [tests/benchmarks/](../tests/benchmarks/)
-produces the measurement, and that measurement is recorded below with the hardware and commit used.
+Targets are **engineering targets for the prototype**, not medically validated requirements. "Measured"
+refers to the product, produced by [tests/benchmarks/product_bench.py](../tests/benchmarks/product_bench.py)
+on 2026-12-03.
 
-| Metric | Target | Measured | Hardware / commit |
+**Conditions.** Raspberry Pi 5 8 GB, official power supply and fan, QNX 8.0 (Quick Start image 2026-09-02,
+kernel 2026-06-05), microSD. Simulated instruments on a computer wired to the local network, sending to
+the Pi over Wi-Fi. Services installed with [`scripts/install.sh`](../scripts/install.sh) and priorities
+from [`config/system.example.conf`](../config/system.example.conf). Code: the working tree on top of
+commit `afbcd04`, committed together with this file after the measurements.
+
+## Results
+
+| Metric | Target | Measured | Met |
 | --- | --- | --- | --- |
-| Continuous ECG acquisition | 250 samples/s | not yet measured | — |
-| Internal message latency | p99 < 5 ms | not yet measured | — |
-| Disconnection detection (continuous stream) | < 2 s | not yet measured | — |
-| Adapter restart after crash | < 3 s | not yet measured | — |
-| Data loss on unaffected streams during an adapter crash | 0 in controlled tests | not yet measured | — |
-| Offline collection | 30 min continuous run | not yet measured | — |
-| CPU and memory use | measured and documented | not yet measured | — |
-| R1: critical request answered while the server is starved by load | worst < 1 ms | not yet measured | — |
-| R2 (optional): network restored after the stack is killed, without reboot | < 30 s | not yet measured | — |
-| R3: adapter back after a crash under CPU load | worst < 10 ms | not yet measured | — |
+| Continuous ECG acquisition | 250 samples/s | 449 999 of 449 999 samples sent were recorded over 30 min | yes |
+| Internal message latency (adapter publish to recorder reply) | p99 < 5 ms | p99 ≤ 27 µs on every stream in every run; worst 165 µs outside the starved test | yes |
+| Disconnection detection, continuous stream (ECG) | < 2 s | 1.51–1.52 s (configured limit 1.5 s) | yes |
+| Adapter restart after crash | < 3 s | see R3 | yes |
+| Data loss on unaffected streams during adapter crashes | 0 in controlled tests | SpO₂ 340/340 and blood pressure 68/68 in each run of 100 ECG adapter kills | yes |
+| Offline collection | 30 min continuous run | 30 min with internet blocked: ECG 449 999/449 999, SpO₂ 1 800/1 800, blood pressure 360/360; all record checksums correct, nothing dropped | yes |
+| R1: request answered while the server is starved by load | worst < 1 ms | 5 runs of 60 s, recorder at priority 14, load at 20: worst publish 81 µs, no loss | yes |
+| R2 (optional): network restored after the stack is killed | < 30 s | not measured in the product | — |
+| R3: adapter back after a crash under CPU load | worst < 10 ms | 300 kills, idle and under load: worst 1.81 ms | yes |
 
-"Measured" refers to the product. Experiments run before the product existed are recorded separately
-in the [comparison with Linux](research/qnx-linux-comparison.md) and do not fill this table.
+The SpO₂ stream sends one value per second and is declared unavailable after 2.5 s of silence by
+configuration, and blood pressure, which is intermittent, after 12 s. The 2 s target applies to ECG only.
+
+## Adapter restart (R3)
+
+Time from the supervisor learning that the ECG adapter died to the first heartbeat of its replacement,
+100 kills per case.
+
+| Case | Median | Worst | Over 10 ms | ECG samples lost (of about 84 900) |
+| --- | --- | --- | --- | --- |
+| No load | 1.58 ms | 1.67 ms | 0 | 399, plus 100 sends refused while the adapter was down |
+| CPU load below every service (priority 10, 8 threads) | 1.60 ms | 1.81 ms | 0 | 407, plus 100 |
+| CPU load above ordinary processes, below the network stack and the services (priority 20, 8 threads) | 1.64 ms | 1.78 ms | 0 | 406, plus 100 |
+
+Each load used about 1 064 CPU seconds in 270 s on four cores. The kills were made by
+[one process started before the load](../tests/benchmarks/kill_loop.c): in an earlier attempt, a shell
+script under the priority 20 load stalled when it had to start another program, and only 14 of its
+kills happened (after the load had ended). The cause of that stall was not established. It did not affect
+the supervisor, which starts the replacement adapter while the load runs.
+
+Samples sent to a dead adapter are lost: there is no buffering in the instrument protocol.
+
+## CPU and memory
+
+After 30 min of acquisition and recording, with no dashboard client connected:
+
+| Process | CPU time (s) | Code / data memory |
+| --- | --- | --- |
+| supervisor | 0.42 | 1 296 K / 224 K |
+| recorder | 3.88 | 1 292 K / 10 M |
+| ECG adapter | 9.40 | 1 560 K / 228 K |
+| SpO₂ adapter | 0.22 | 1 560 K / 228 K |
+| blood pressure adapter | 0.19 | 1 560 K / 228 K |
+| gateway | 0.26 | 1 584 K / 488 K |
+
+Total 14.4 CPU seconds in about 1 806 s: under 1 % of one of the four cores. The cost of connected
+dashboard clients was not measured.
+
+## What measuring found and what was changed
+
+| Finding | Before | Change | After |
+| --- | --- | --- | --- |
+| Load above the recorder: the supervisor took on a lower priority and killed healthy services; about 60 s of recording lost | 4 false kills | fixed-priority supervisor channel, own log thread, priority and buffer changes | none observed |
+| Restarts waited for the recording file system ([decision 0004](decisions/0004-nothing-critical-waits-for-the-disk.md)) | 45 of 100 over 10 ms, worst 72 ms | services log through the supervisor, inherit no disk file, installed on another file system | 0 of 300, worst 1.8 ms |
+| The recorder held a lock while preparing data for disk; under load a publish waited for it | 2 of 4 starved runs over 1 ms (worst 1.5 ms) | only copy under the lock | 5 runs, worst 81 µs |
+
+## Limits of these results
+
+- Under a load above ordinary priority, other things on the system may stall (see the shell above); only
+  what is listed here was measured to keep working.
+- One board, one microSD card, one day. No long soak, temperature or power tests.
+- Instruments are simulators. The link was ordinary Wi-Fi: the longest gap between ECG arrivals in the
+  offline run was 291 ms.
+- **A CPU load above the network stack (priority about 21) stops instrument input.** No result here
+  covers that case.
+- Publish latency is internal to the gateway, not instrument to screen.
+- "Offline" means every connection outside the local network was blocked with the packet filter and
+  checked every 5 min; the local network stayed up, as the simulators need it.
+- One earlier 30 min run was discarded because the network of the computer running the simulators was
+  reconfigured during it.
+- Once, right after a series of restarts, the browser test could not reach the gateway through SSH while
+  the log showed it running. Three further full passes did not reproduce it; the cause is unknown.
 
 ## Comparison with Linux
 

@@ -1,5 +1,6 @@
 /*
- * meddesk-recorder: receives measurements from the bus and appends them to a local file.
+ * meddesk-recorder: receives measurements from the bus, appends them to a local file and keeps the
+ * latest state in memory for readers such as the gateway.
  * It runs at a low base priority; publishing adapters lend it theirs through native messages.
  * Disk writes happen in a separate thread so a slow SD card never blocks a publisher.
  */
@@ -16,21 +17,27 @@
 
 #include "meddesk/bus.h"
 #include "meddesk/record.h"
+#include "hub.h"
 
-#define RING 32768u
+#define RING 262144u            /* about 8 minutes of the three streams if the disk cannot be written */
+#define CHUNK 4096u
 #define FLUSH_MS 1000
+#define CLOCK_RECORD_NS 60000000000ull
 
 typedef struct item {
     uint16_t type;
     union {
         md_rec_measurement_t m;
         md_rec_device_t d;
+        md_rec_clock_t c;
     } u;
 } item_t;
 
 static item_t ring[RING];
 static unsigned head, tail;
 static unsigned long long dropped, written;
+static unsigned long long saved;           /* made durable */
+static uint64_t saved_ns;
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static volatile sig_atomic_t stop;
 
@@ -44,29 +51,62 @@ static void push(const item_t *it)
     pthread_mutex_unlock(&lock);
 }
 
+static void push_clock(void)
+{
+    struct timespec wall;
+    item_t it = { .type = MD_REC_CLOCK };
+    clock_gettime(CLOCK_REALTIME, &wall);
+    it.u.c.monotonic_ns = md_now_ns();
+    it.u.c.unix_ns = (uint64_t)wall.tv_sec * 1000000000ull + (uint64_t)wall.tv_nsec;
+    push(&it);
+}
+
 /* Writes everything queued, then makes it durable. Returns -1 if the data could not be saved. */
 static int drain(int fd)
 {
-    static unsigned char buf[RING * (MD_REC_MAX_PAYLOAD + 8)];
-    size_t n = 0;
-    pthread_mutex_lock(&lock);
-    while (tail != head) {
-        item_t *it = &ring[tail++ % RING];
-        uint16_t len = (uint16_t)(it->type == MD_REC_DEVICE ? sizeof it->u.d : sizeof it->u.m);
-        n += md_rec_encode(buf + n, it->type, &it->u, len);
-        written++;
-    }
-    pthread_mutex_unlock(&lock);
-    if (n == 0) return 0;
-    for (size_t off = 0; off < n;) {
-        ssize_t w = write(fd, buf + off, n - off);
-        if (w < 0) {
-            if (errno == EINTR) continue;
-            return -1;
+    static item_t batch[CHUNK];
+    static unsigned char buf[CHUNK * (MD_REC_MAX_PAYLOAD + 8)];
+    for (;;) {
+        unsigned taken = 0;
+        /* Only copy while holding the lock: the thread that receives messages waits for it. */
+        pthread_mutex_lock(&lock);
+        while (tail != head && taken < CHUNK) batch[taken++] = ring[tail++ % RING];
+        written += taken;
+        unsigned long long total = written;
+        pthread_mutex_unlock(&lock);
+        if (taken == 0) return 0;
+        size_t n = 0;
+        for (unsigned i = 0; i < taken; i++) {
+            const item_t *it = &batch[i];
+            uint16_t len = (uint16_t)(it->type == MD_REC_DEVICE ? sizeof it->u.d
+                                      : it->type == MD_REC_CLOCK ? sizeof it->u.c : sizeof it->u.m);
+            n += md_rec_encode(buf + n, it->type, &it->u, len);
         }
-        off += (size_t)w;
+        for (size_t off = 0; off < n;) {
+            ssize_t w = write(fd, buf + off, n - off);
+            if (w < 0) {
+                if (errno == EINTR) continue;
+                return -1;
+            }
+            off += (size_t)w;
+        }
+        if (fsync(fd) != 0) return -1;
+        pthread_mutex_lock(&lock);
+        saved = total;
+        saved_ns = md_now_ns();
+        pthread_mutex_unlock(&lock);
     }
-    return fsync(fd);
+}
+
+/* A message from a lower-priority reader must not leave us below our own priority. */
+static void keep_priority(int base)
+{
+    struct sched_param sp;
+    int policy;
+    if (pthread_getschedparam(pthread_self(), &policy, &sp) == 0 && sp.sched_priority < base) {
+        sp.sched_priority = base;
+        pthread_setschedparam(pthread_self(), policy, &sp);
+    }
 }
 
 static void *writer(void *arg)
@@ -88,10 +128,13 @@ int main(int argc, char **argv)
 {
     const char *dir = "data/recordings";
     int service_id = -1;
+    uid_t reader = (uid_t)-1;
     for (int i = 1; i + 1 < argc; i += 2) {
         if (!strcmp(argv[i], "--dir")) dir = argv[i + 1];
         else if (!strcmp(argv[i], "--service-id")) service_id = atoi(argv[i + 1]);
+        else if (!strcmp(argv[i], "--reader-uid")) reader = (uid_t)atoi(argv[i + 1]);
     }
+    setvbuf(stderr, NULL, _IOLBF, 0);
     signal(SIGTERM, on_term);
     signal(SIGINT, on_term);
 
@@ -104,11 +147,13 @@ int main(int argc, char **argv)
     }
     if (write(fd, MD_REC_MAGIC, 4) != 4) return 1;
 
-    md_bus_server_t *bus = md_bus_listen(MD_BUS_RECORDER);
+    md_bus_server_t *bus = md_bus_listen(MD_BUS_RECORDER, MD_LISTEN_INHERIT);
     if (!bus) {
         fprintf(stderr, "recorder: cannot listen on the bus: %s\n", strerror(errno));
         return 1;
     }
+    hub_init(md_now_ns());
+    static md_live_reply_t reply;
     pthread_t th;
     if (pthread_create(&th, NULL, writer, &fd) != 0) return 1;
     fprintf(stderr, "recorder: writing %s\n", path);
@@ -116,6 +161,11 @@ int main(int argc, char **argv)
     int sup = md_bus_connect(MD_BUS_SUPERVISOR);
     if (sup >= 0) md_bus_heartbeat(sup, service_id);    /* report ready at once */
     uint64_t last_beat = md_now_ns();
+    uint64_t last_clock = last_beat;
+    push_clock();
+    struct sched_param own;
+    int policy;
+    if (pthread_getschedparam(pthread_self(), &policy, &own) != 0) return 1;
     md_event_t ev;
     while (!stop) {
         md_event_kind_t k = md_bus_next(bus, &ev, 200);
@@ -125,6 +175,7 @@ int main(int argc, char **argv)
             it.u.d.simulated = ev.msg.u.hello.simulated;
             memcpy(it.u.d.name, ev.msg.u.hello.name, sizeof it.u.d.name);
             push(&it);
+            hub_hello(&ev.msg.u.hello);
         } else if (k == MD_EVT_MESSAGE) {
             for (unsigned i = 0; i < ev.msg.count; i++) {
                 const md_measurement_t *m = &ev.msg.u.m[i];
@@ -135,9 +186,27 @@ int main(int argc, char **argv)
                 it.u.m.value = m->value;
                 it.u.m.quality = (uint32_t)m->quality;
                 push(&it);
+                hub_measurement(m);
+            }
+        } else if (k == MD_EVT_REQUEST) {
+            if (ev.msg.type != MD_MSG_LIVE) md_bus_reject(&ev, ENOSYS);
+            else if (ev.sender_uid != geteuid() && ev.sender_uid != reader) md_bus_reject(&ev, EPERM);
+            else {
+                hub_snapshot(&ev.msg.u.live, md_now_ns(), &reply);
+                pthread_mutex_lock(&lock);
+                reply.records_saved = saved;
+                reply.records_dropped = dropped;
+                reply.saved_ns = saved_ns;
+                pthread_mutex_unlock(&lock);
+                md_bus_reply(&ev, &reply, sizeof reply);
             }
         }
+        keep_priority(own.sched_priority);
         uint64_t now = md_now_ns();
+        if (now - last_clock >= CLOCK_RECORD_NS) {
+            push_clock();
+            last_clock = now;
+        }
         if (now - last_beat >= 500000000ull) {
             if (sup < 0) sup = md_bus_connect(MD_BUS_SUPERVISOR);
             if (sup >= 0 && md_bus_heartbeat(sup, service_id) != 0) {

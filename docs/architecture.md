@@ -10,9 +10,9 @@ virtual runs). Each process has one job and communicates only through the messag
                                                ▼  (priority-aware IPC, timestamps)
                          Supervisor ◄── health pulses ──► Recorder (local, offline)
                                                │
-                                               ▼
-                                 Gateway (HTTP / WebSocket API)
-                                               │
+                                               ▼  (queried over the bus)
+                                 Gateway (HTTP, server-sent events, loopback only)
+                                               │  SSH tunnel
                                                ▼
                                  Dashboard (React + TypeScript)
 ```
@@ -26,7 +26,7 @@ virtual runs). Each process has one job and communicates only through the messag
 | Bus | [services/bus/](../services/bus/) | Wrapper around QNX native messages (`MsgSend` / `MsgReceive`) and heartbeat pulses |
 | Supervisor | [services/supervisor/](../services/supervisor/) | Restarts services that exit and kills those that stop sending heartbeats (adapters themselves mark stale streams) |
 | Recorder | [services/recorder/](../services/recorder/) | Stores measurements locally so the system works without network |
-| Gateway | [services/gateway/](../services/gateway/) | Serves measurements and device health over HTTP and WebSocket |
+| Gateway | [services/gateway/](../services/gateway/) | Serves the dashboard, measurements and process health over HTTP on the loopback interface |
 | Dashboard | [dashboard/](../dashboard/) | Live view of streams and their health |
 | Simulators | [simulators/](../simulators/) | Replay recorded or synthetic physiological data through the same protocols |
 
@@ -52,6 +52,14 @@ below follow from the measurements.
 | Acquisition, bus, supervisor and recorder run at priorities **strictly above** any other CPU-bound work | with equal priorities, adapter restart took a median of 0.8 s and the ECG stream collapsed | R1, R3 |
 | Internal paths (bus, supervisor, recorder) do not depend on the network stack (`io-sock`) | keeps the optional R2 scene possible | R2 (optional) |
 | The recorder writes in batches | `fsync` per record is far too slow for 250 samples/s | local recording |
+| The supervisor's channel keeps a fixed priority | a QNX server also takes on the priority of a *lower* priority sender; the supervisor then dropped to the gateway's priority and misjudged healthy services | R3 |
+| Nothing critical waits for the recording file system: services log through the supervisor and are installed on another file system | restarts waited tens of milliseconds while the recorder synced ([decision 0004](decisions/0004-nothing-critical-waits-for-the-disk.md)) | R3 |
+
+## Priorities
+
+Supervisor 40, adapters 30, recorder 25, gateway 22, the network stack about 21, ordinary processes 10.
+**Limit:** a CPU-bound task above the network stack stops instrument input, whatever the services'
+priorities are.
 
 R2 is optional: restoring `io-sock` has been done once, by a script. Instruments use the network, so
 all of them stop while it is down.
@@ -64,5 +72,5 @@ Changing it is an architectural decision and needs a record in [decisions/](deci
 ## Open questions
 
 - Protocols of real instruments (the prototype uses [MDSIM1](protocols.md)).
-- Whether the gateway API is HTTP-only or also exposes a WebSocket stream for every signal.
+- TLS, key rotation and an audit trail for the gateway, if it is ever reached other than through SSH.
 - Retention and protection of recordings.

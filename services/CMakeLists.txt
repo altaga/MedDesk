@@ -19,6 +19,12 @@ target_include_directories(meddesk_common INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/
 add_executable(md_dump recorder/md_dump.c)
 target_link_libraries(md_dump PRIVATE meddesk_common)
 
+# Unit tests of the portable parts: cmake --build <dir> && ctest --test-dir <dir>
+enable_testing()
+add_executable(test_json ${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_json.c gateway/json.c)
+target_include_directories(test_json PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/gateway)
+add_test(NAME json COMMAND test_json)
+
 # Everything that uses QNX IPC is built only for QNX.
 if(CMAKE_SYSTEM_NAME STREQUAL "QNX")
   # QNX declares its extensions only when this is defined alongside -std=c11.
@@ -37,8 +43,16 @@ if(CMAKE_SYSTEM_NAME STREQUAL "QNX")
     target_link_libraries(meddesk-adapter-${name} PRIVATE meddesk_adapter m)
   endforeach()
 
-  add_executable(meddesk-recorder recorder/recorder.c)
+  add_executable(meddesk-recorder recorder/recorder.c recorder/hub.c)
   target_link_libraries(meddesk-recorder PRIVATE meddesk_bus)
+
+  add_executable(meddesk-gateway gateway/gateway.c gateway/feed.c gateway/json.c)
+  target_link_libraries(meddesk-gateway PRIVATE meddesk_bus socket m)
+
+  add_executable(meddesk-load load/load.c)
+
+  # Benchmark tool, not part of the product (not installed).
+  add_executable(md_kill_loop ${CMAKE_CURRENT_SOURCE_DIR}/../tests/benchmarks/kill_loop.c)
 
   add_executable(meddesk-supervisor supervisor/supervisor.c)
   target_link_libraries(meddesk-supervisor PRIVATE meddesk_bus)

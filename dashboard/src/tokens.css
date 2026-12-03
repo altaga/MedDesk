@@ -1,0 +1,25 @@
+/* Primitives come from brand/docs/brand-spec.md. Components use only the semantic names below them. */
+:root {
+  --p-ink: oklch(26.6% 0.031 211);        /* #0F2A2E */
+  --p-paper: oklch(98.1% 0.003 174);      /* #F7F9F8 */
+  --p-teal-600: oklch(48.4% 0.081 193);   /* #0B6E6C */
+  --p-teal-300: oklch(75.9% 0.108 190);   /* #4FC3BE */
+  --p-slate-600: oklch(47.4% 0.028 205);  /* #4A6366 */
+  --p-slate-300: oklch(75.6% 0.027 203);  /* #9DB5B7 */
+  --p-rust-600: oklch(50% 0.14 45);
+  --p-amber-300: oklch(80% 0.12 70);
+
+  color-scheme: light dark;
+  --surface: light-dark(var(--p-paper), var(--p-ink));
+  --surface-raised: light-dark(oklch(99.6% 0.001 180), oklch(30.5% 0.033 210));
+  --text: light-dark(var(--p-ink), var(--p-paper));
+  --text-muted: light-dark(var(--p-slate-600), var(--p-slate-300));
+  --accent: light-dark(var(--p-teal-600), var(--p-teal-300));
+  --attention: light-dark(var(--p-rust-600), var(--p-amber-300));
+  --border: color-mix(in oklch, var(--text) 16%, transparent);
+  --border-control: color-mix(in oklch, var(--text) 50%, transparent);
+
+  --radius-panel: 10px;
+  --radius-control: 6px;
+  --space: 0.5rem;
+}
