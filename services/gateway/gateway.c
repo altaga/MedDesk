@@ -725,10 +725,23 @@ int main(int argc, char **argv)
     fprintf(stderr, "gateway: http://127.0.0.1:%d (%d dashboard files)\n", port, nassets);
 
     for (;;) {
-        int c = accept(s, NULL, NULL);
+        /* A listening socket does not survive a restart of the network stack. Anything wrong with it ends
+         * the process, so that the supervisor starts a new one with a new socket. */
+        fd_set ready;
+        FD_ZERO(&ready);
+        FD_SET(s, &ready);
+        struct timeval wait = { 1, 0 };
+        int n = select(s + 1, &ready, NULL, NULL, &wait);
+        if (n == 0 || (n < 0 && errno == EINTR)) continue;
+        int c = n < 0 ? -1 : accept(s, NULL, NULL);
         if (c < 0) {
-            if (errno != EINTR) usleep(100000);
-            continue;
+            if (n > 0 && (errno == EINTR || errno == ECONNABORTED)) continue;
+            if (n > 0 && (errno == EMFILE || errno == ENFILE || errno == ENOBUFS || errno == ENOMEM)) {
+                usleep(100000);
+                continue;
+            }
+            fprintf(stderr, "gateway: the listening socket failed: %s\n", strerror(errno));
+            return 1;
         }
         struct timeval tv = { 3, 0 };
         setsockopt(c, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);

@@ -57,7 +57,11 @@ class Export(unittest.TestCase):
         self.assertEqual([71, 72], [o["valueQuantity"]["value"] for o in observations])
         self.assertEqual("8867-4", observations[0]["code"]["coding"][0]["code"])
         self.assertEqual(export_fhir.instant(EPOCH + 500_000_000), observations[0]["effectiveDateTime"])
-        self.assertNotIn("subject", observations[0])
+        self.assertEqual(["display"], list(observations[0]["subject"]))    # no patient is made up
+
+    def test_oxygen_saturation_carries_the_code_its_profile_requires(self):
+        _, observations, _ = self.export(clock() + device() + sample(0, 3, 97.0))
+        self.assertEqual(["2708-6", "59408-5"], [c["code"] for c in observations[0]["code"]["coding"]])
 
     def test_unavailable_has_no_value(self):
         _, observations, _ = self.export(clock() + device() + sample(0, 3, 0.0, quality=2))

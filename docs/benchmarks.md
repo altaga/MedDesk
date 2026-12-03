@@ -21,7 +21,7 @@ commit `afbcd04`, committed together with this file after the measurements.
 | Data loss on unaffected streams during adapter crashes | 0 in controlled tests | SpO₂ 340/340 and blood pressure 68/68 in each run of 100 ECG adapter kills | yes |
 | Offline collection | 30 min continuous run | 30 min with internet blocked: ECG 449 999/449 999, SpO₂ 1 800/1 800, blood pressure 360/360; all record checksums correct, nothing dropped | yes |
 | R1: request answered while the server is starved by load | worst < 1 ms | 5 runs of 60 s, recorder at priority 14, load at 20: worst publish 81 µs, no loss | yes |
-| R2 (optional): network restored after the stack is killed | < 30 s | not measured in the product | — |
+| R2 (optional): network restored after the stack is killed | < 30 s | 23 s to the network, 21–25 s without instrument data; 1 successful run, after 1 failed one (see below) | yes, once |
 | R3: adapter back after a crash under CPU load | worst < 10 ms | 300 kills, idle and under load: worst 1.81 ms | yes |
 
 The SpO₂ stream sends one value per second and is declared unavailable after 2.5 s of silence by
@@ -45,6 +45,38 @@ kills happened (after the load had ended). The cause of that stall was not estab
 the supervisor, which starts the replacement adapter while the load runs.
 
 Samples sent to a dead adapter are lost: there is no buffering in the instrument protocol.
+
+## Network stack restart (R2)
+
+Two runs on 2026-12-03 with the services running and the simulators sending, on the working tree after
+commit `95b6834`. The [script](../tests/benchmarks/net_recovery.sh) kills `io-sock` (network stack and
+Wi-Fi driver) and the network daemons, waits 10 s on purpose and starts them again. A reboot is armed
+first and only a new SSH connection from the other computer cancels it.
+
+| Observation | First run | Second run, after two fixes |
+| --- | --- | --- |
+| Network | **not restored** in two attempts: the script did not recognise the DHCP client, left the old one running and the new one refused to start | restored at the first attempt: address, router and SSH server **23 s** after the kill (log resolution 1 s) |
+| Way back | the armed reboot fired at 180 s | no reboot; confirmed over a new SSH connection |
+| Recorder and supervisor | same processes throughout | same processes throughout |
+| Instrument adapters | exited when the stack died; the replacements reported healthy once `io-sock` was back | the same, without help |
+| Gateway | stayed alive with a dead listening socket: **it did not recover** | exited on the dead socket, was restarted by the supervisor and answered again. Sessions are held in memory, so users must sign in again |
+
+Second run, as seen in the recording. The same simulator processes reconnected without help:
+
+| Stream | Time without recorded data | Messages sent or attempted by that simulator run and not recorded |
+| --- | --- | --- |
+| ECG (250/s) | 21.4 s | 2 940 of 27 500 |
+| SpO₂ (1/s) | 22.0 s | 21 of 111 |
+| Blood pressure (one every 5 s) | 25.0 s | 4 of 22 |
+
+Limits of this result:
+
+- One successful run. The times include the 10 s pause and depend on Wi-Fi association and DHCP.
+- About 2 400 ECG samples that the simulator had held back arrived in one second after reconnecting and
+  carry their time of arrival, not the time they were generated.
+- **The recording holds no "unavailable" mark for this interruption**: the adapters that would have written
+  it were replaced when the stack died. It appears only as missing time.
+- The dashboard in a browser was not observed during the run.
 
 ## CPU and memory
 

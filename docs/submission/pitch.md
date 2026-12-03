@@ -28,7 +28,7 @@ state it as a finding.
 - ECG with heart rate, SpO₂ and non-invasive blood pressure, normalized to one timestamped format.
 - Native QNX message passing between adapters, recorder and supervisor.
 - Detection and recovery of crashed, hung and silent sources.
-- Local recording with checksums, and an experimental FHIR R4 export (not validated by a FHIR validator).
+- Local recording with checksums, and an experimental FHIR R4 export (no errors in the HL7 validator on simulator data; not certified).
 - A live dashboard behind a same-origin session, reachable only through SSH, with operator-only fault
   injection that acts on the real processes.
 

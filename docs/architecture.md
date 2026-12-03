@@ -61,8 +61,9 @@ Supervisor 40, adapters 30, recorder 25, gateway 22, the network stack about 21,
 **Limit:** a CPU-bound task above the network stack stops instrument input, whatever the services'
 priorities are.
 
-R2 is optional: restoring `io-sock` has been done once, by a script. Instruments use the network, so
-all of them stop while it is down.
+R2 is optional: with the product running, `io-sock` has been restored without reboot once, by a script
+([results](benchmarks.md#network-stack-restart-r2)). Instruments use the network, so all of them stop
+while it is down.
 
 ## Measurement contract
 

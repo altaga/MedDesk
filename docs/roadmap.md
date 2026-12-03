@@ -18,7 +18,7 @@ internal target December 14). This is a plan, not a commitment.
 - [ ] Public open-source repository with a license chosen
 - [ ] At least five conversations with clinicians or biomedical engineers ([guide](submission/interviews.md))
 - [ ] Stretch: one commercial device with a documented interface
-- [ ] Stretch: FHIR-compatible export (experimental exporter exists; not checked with a FHIR validator)
+- [x] Stretch: FHIR-compatible export (experimental; [validator result](interoperability.md))
 - [ ] Stretch: custom enclosure
 - [ ] Bonus: QNX educational codelab ([priority inheritance](codelab/priority-inheritance/) verified; not published)
 

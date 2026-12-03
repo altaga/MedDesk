@@ -55,15 +55,15 @@ alarms.
 
 ## 4. Interoperability export (experimental)
 
-[`scripts/export_fhir.py`](../../scripts/export_fhir.py). Not checked with a FHIR validator.
+[`scripts/export_fhir.py`](../../scripts/export_fhir.py). What the HL7 validator found is in [interoperability](../interoperability.md).
 
 | # | Item | Today | R1 | R2 | R3 | Comment |
 | --- | --- | --- | --- | --- | --- | --- |
 | 4.1 | Heart rate | LOINC 8867-4, UCUM `/min` | | | | |
-| 4.2 | SpO₂ | LOINC 59408-5, UCUM `%` | | | | |
+| 4.2 | SpO₂ | LOINC 2708-6 and 59408-5, UCUM `%` | | | | |
 | 4.3 | Blood pressure | panel LOINC 85354-9 with 8480-6 and 8462-4, UCUM `mm[Hg]` | | | | |
 | 4.4 | ECG waveform | sampled data in mV with a text code only; sample period estimated from arrival times | | | | |
-| 4.5 | Status and subject | observations are `preliminary`; there is no patient | | | | |
+| 4.5 | Status and subject | observations are `preliminary`; there is no patient, and the subject says so in text | | | | |
 | 4.6 | Simulated data | tagged `HTEST` (test health data) | | | | |
 
 ## 5. Safety scope and honesty of claims

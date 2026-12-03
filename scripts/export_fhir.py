@@ -3,8 +3,9 @@
     python scripts/export_fhir.py md-*.mdr -o export.json [--interval 1.0] [--no-waveform]
 
 Scope and limits:
-  * The output is FHIR-shaped JSON for interoperability experiments. It has NOT been checked with the
-    HL7 validator and claims no profile conformance. There is no patient: the gateway has none.
+  * For interoperability experiments. One export of simulator data passed the HL7 validator against
+    FHIR 4.0.1 and its vital signs profiles with no errors (docs/interoperability.md). That does not
+    certify anything. There is no patient: the subject only says so.
   * Observations are "preliminary": nobody has verified the readings.
   * Numeric signals are reduced to the last value of each interval. Interruptions are kept, as
     observations with dataAbsentReason.
@@ -126,11 +127,13 @@ class Export:
         return {"reference": reference}
 
     def observation(self, key, device_id, code, **fields):
+        # The FHIR vital signs profiles require a subject. The gateway has no patients, so the reference
+        # carries only that statement: no identity is made up.
         device = self.device(device_id)
         self.add(key, {"resourceType": "Observation", **self.meta(device_id), "status": "preliminary",
                        "category": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/observation-category",
                                                  "code": "vital-signs"}]}],
-                       "code": code, "device": device, **fields})
+                       "code": code, "subject": NO_SUBJECT, "device": device, **fields})
 
 
 def coded(code, display):
@@ -141,8 +144,18 @@ def quantity(value, unit, ucum):
     return {"value": round(value, 3), "unit": unit, "system": UCUM, "code": ucum}
 
 
+NO_SUBJECT = {"display": "No patient: the gateway does not register patients"}
 ABSENT = {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/data-absent-reason", "code": "unknown"}],
           "text": "Stream unavailable"}
+
+
+def numeric_code(signal):
+    code, display = NUMERIC[signal][:2]
+    result = coded(code, display)
+    if signal == SPO2:      # the FHIR oxygen saturation profile also requires the general code
+        result["coding"].insert(0, {"system": LOINC, "code": "2708-6",
+                                    "display": "Oxygen saturation in Arterial blood"})
+    return result
 
 
 def numeric(export, measurements, interval_ns):
@@ -155,12 +168,11 @@ def numeric(export, measurements, interval_ns):
         else:
             buckets[(device_id, signal, ts // interval_ns)] = (ts, value)
     for (device_id, signal, _), (ts, value) in sorted(buckets.items(), key=lambda item: item[1][0]):
-        code, display, unit, ucum = NUMERIC[signal]
-        export.observation(("obs", signal, device_id, ts), device_id, coded(code, display),
+        unit, ucum = NUMERIC[signal][2:]
+        export.observation(("obs", signal, device_id, ts), device_id, numeric_code(signal),
                            effectiveDateTime=instant(ts + export.offset), valueQuantity=quantity(value, unit, ucum))
     for ts, device_id, signal in marks:
-        code, display, _, _ = NUMERIC[signal]
-        export.observation(("absent", signal, device_id, ts), device_id, coded(code, display),
+        export.observation(("absent", signal, device_id, ts), device_id, numeric_code(signal),
                            effectiveDateTime=instant(ts + export.offset), dataAbsentReason=ABSENT)
 
 
@@ -178,7 +190,7 @@ def pressure(export, measurements):
             else:
                 component["valueQuantity"] = quantity(value, "mm[Hg]", "mm[Hg]")
             components.append(component)
-        export.observation(("bp", device_id, ts), device_id, coded("85354-9", "Blood pressure panel"),
+        export.observation(("bp", device_id, ts), device_id, coded("85354-9", "Blood pressure panel with all children optional"),
                            effectiveDateTime=instant(ts + export.offset), component=components)
 
 
