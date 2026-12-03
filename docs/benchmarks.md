@@ -46,6 +46,10 @@ the supervisor, which starts the replacement adapter while the load runs.
 
 Samples sent to a dead adapter are lost: there is no buffering in the instrument protocol.
 
+After the recorder began marking silent streams itself, the priority 20 case was repeated on 2026-12-03:
+100 kills, median 1.63 ms, worst 1.92 ms, none over 10 ms; SpO₂ 340/340 and blood pressure 68/68; the
+recorder added no mark during the kills.
+
 ## Network stack restart (R2)
 
 Two runs on 2026-12-03 with the services running and the simulators sending, on the working tree after
@@ -74,8 +78,11 @@ Limits of this result:
 - One successful run. The times include the 10 s pause and depend on Wi-Fi association and DHCP.
 - About 2 400 ECG samples that the simulator had held back arrived in one second after reconnecting and
   carry their time of arrival, not the time they were generated.
-- **The recording holds no "unavailable" mark for this interruption**: the adapters that would have written
-  it were replaced when the stack died. It appears only as missing time.
+- **The recording of this run holds no "unavailable" mark for the interruption**: the adapters that would
+  have written it were replaced when the stack died, so it appears only as missing time. The recorder now
+  writes the mark itself when a stream stays silent 0.5 s past its limit. That was verified by killing the
+  ECG adapter with [silent_streams.py](../tests/integration/silent_streams.py) (mark 2.01 s after the last
+  sample; the previous recorder wrote none), **not by another network restart**.
 - The dashboard in a browser was not observed during the run.
 
 ## CPU and memory

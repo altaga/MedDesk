@@ -24,7 +24,7 @@ virtual runs). Each process has one job and communicates only through the messag
 | Adapters | [services/adapters/](../services/adapters/) | Read one instrument protocol, convert to the common measurement format, timestamp on arrival |
 | Common types | [services/common/](../services/common/) | Measurement contract shared by every component |
 | Bus | [services/bus/](../services/bus/) | Wrapper around QNX native messages (`MsgSend` / `MsgReceive`) and heartbeat pulses |
-| Supervisor | [services/supervisor/](../services/supervisor/) | Restarts services that exit and kills those that stop sending heartbeats (adapters themselves mark stale streams) |
+| Supervisor | [services/supervisor/](../services/supervisor/) | Restarts services that exit and kills those that stop sending heartbeats (adapters mark their own stale streams; the recorder marks those whose adapter cannot) |
 | Recorder | [services/recorder/](../services/recorder/) | Stores measurements locally so the system works without network |
 | Gateway | [services/gateway/](../services/gateway/) | Serves the dashboard, measurements and process health over HTTP on the loopback interface |
 | Dashboard | [dashboard/](../dashboard/) | Live view of streams and their health |

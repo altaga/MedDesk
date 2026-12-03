@@ -63,6 +63,33 @@ void hub_measurement(const md_measurement_t *m)
     s->timestamp_ns = m->timestamp_ns;
 }
 
+/* How long a stream of this device may stay silent before its last value stops being current. */
+static uint64_t limit_ns(uint32_t device_id)
+{
+    int d = find_device(device_id);
+    return (uint64_t)(d < 0 ? DEFAULT_STALE_MS : device_stale_ms[d]) * 1000000ull;
+}
+
+static int older_than(const md_live_signal_t *s, uint64_t now_ns, uint64_t age_ns)
+{
+    return now_ns > s->timestamp_ns && now_ns - s->timestamp_ns > age_ns;
+}
+
+unsigned hub_expire(uint64_t now_ns, uint64_t grace_ns, md_measurement_t *out, unsigned max)
+{
+    unsigned n = 0;
+    for (unsigned i = 0; i < nsignals && n < max; i++) {
+        const md_live_signal_t *s = &latest[i];
+        if (s->quality == MD_QUALITY_UNAVAILABLE || !older_than(s, now_ns, limit_ns(s->device_id) + grace_ns))
+            continue;
+        md_measurement_t mark = { .timestamp_ns = now_ns, .device_id = s->device_id,
+                                  .signal = (md_signal_t)s->signal, .quality = MD_QUALITY_UNAVAILABLE };
+        hub_measurement(&mark);
+        out[n++] = mark;
+    }
+    return n;
+}
+
 void hub_snapshot(const md_live_query_t *q, uint64_t now_ns, md_live_reply_t *r)
 {
     memset(r, 0, sizeof *r);
@@ -74,11 +101,8 @@ void hub_snapshot(const md_live_query_t *q, uint64_t now_ns, md_live_reply_t *r)
     memcpy(r->signal, latest, nsignals * sizeof latest[0]);
     for (unsigned i = 0; i < nsignals; i++) {
         md_live_signal_t *s = &r->signal[i];
-        int d = find_device(s->device_id);
-        uint64_t limit = (uint64_t)(d < 0 ? DEFAULT_STALE_MS : device_stale_ms[d]) * 1000000ull;
         /* An adapter that died cannot announce it: age alone makes its values unavailable. */
-        if (now_ns > s->timestamp_ns && now_ns - s->timestamp_ns > limit)
-            s->quality = MD_QUALITY_UNAVAILABLE;
+        if (older_than(s, now_ns, limit_ns(s->device_id))) s->quality = MD_QUALITY_UNAVAILABLE;
     }
     uint64_t oldest = wave_head > WAVE_BACKLOG ? wave_head - WAVE_BACKLOG : 0;
     uint64_t cursor = q->cursor;

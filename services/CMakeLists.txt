@@ -51,6 +51,11 @@ if(CMAKE_SYSTEM_NAME STREQUAL "QNX")
 
   add_executable(meddesk-load load/load.c)
 
+  add_executable(test_hub ${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_hub.c recorder/hub.c)
+  target_include_directories(test_hub PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/recorder)
+  target_link_libraries(test_hub PRIVATE meddesk_bus)
+  add_test(NAME hub COMMAND test_hub)
+
   # Benchmark tool, not part of the product (not installed).
   add_executable(md_kill_loop ${CMAKE_CURRENT_SOURCE_DIR}/../tests/benchmarks/kill_loop.c)
 

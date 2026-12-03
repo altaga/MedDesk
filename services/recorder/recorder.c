@@ -3,6 +3,7 @@
  * latest state in memory for readers such as the gateway.
  * It runs at a low base priority; publishing adapters lend it theirs through native messages.
  * Disk writes happen in a separate thread so a slow SD card never blocks a publisher.
+ * A stream that falls silent without its adapter saying so is marked unavailable here.
  */
 #include <errno.h>
 #include <fcntl.h>
@@ -23,6 +24,8 @@
 #define CHUNK 4096u
 #define FLUSH_MS 1000
 #define CLOCK_RECORD_NS 60000000000ull
+/* A live adapter marks its own silent stream at the limit; the recorder steps in only after this. */
+#define MARK_GRACE_NS 500000000ull
 
 typedef struct item {
     uint16_t type;
@@ -59,6 +62,31 @@ static void push_clock(void)
     it.u.c.monotonic_ns = md_now_ns();
     it.u.c.unix_ns = (uint64_t)wall.tv_sec * 1000000000ull + (uint64_t)wall.tv_nsec;
     push(&it);
+}
+
+/* Queues a measurement for the file and updates the live state. */
+static void take(const md_measurement_t *m)
+{
+    item_t it = { .type = MD_REC_MEASUREMENT };
+    it.u.m.timestamp_ns = m->timestamp_ns;
+    it.u.m.device_id = m->device_id;
+    it.u.m.signal = (uint32_t)m->signal;
+    it.u.m.value = m->value;
+    it.u.m.quality = (uint32_t)m->quality;
+    push(&it);
+    hub_measurement(m);
+}
+
+/* Records "unavailable" for streams whose adapter can no longer do it. */
+static void mark_silent(uint64_t now_ns)
+{
+    md_measurement_t gone[MD_LIVE_SIGNALS];
+    unsigned n = hub_expire(now_ns, MARK_GRACE_NS, gone, MD_LIVE_SIGNALS);
+    for (unsigned i = 0; i < n; i++) {
+        take(&gone[i]);
+        fprintf(stderr, "recorder: device %u signal %u marked unavailable: silent and not reported\n",
+                gone[i].device_id, (unsigned)gone[i].signal);
+    }
 }
 
 /* Writes everything queued, then makes it durable. Returns -1 if the data could not be saved. */
@@ -177,17 +205,7 @@ int main(int argc, char **argv)
             push(&it);
             hub_hello(&ev.msg.u.hello);
         } else if (k == MD_EVT_MESSAGE) {
-            for (unsigned i = 0; i < ev.msg.count; i++) {
-                const md_measurement_t *m = &ev.msg.u.m[i];
-                item_t it = { .type = MD_REC_MEASUREMENT };
-                it.u.m.timestamp_ns = m->timestamp_ns;
-                it.u.m.device_id = m->device_id;
-                it.u.m.signal = (uint32_t)m->signal;
-                it.u.m.value = m->value;
-                it.u.m.quality = (uint32_t)m->quality;
-                push(&it);
-                hub_measurement(m);
-            }
+            for (unsigned i = 0; i < ev.msg.count; i++) take(&ev.msg.u.m[i]);
         } else if (k == MD_EVT_REQUEST) {
             if (ev.msg.type != MD_MSG_LIVE) md_bus_reject(&ev, ENOSYS);
             else if (ev.sender_uid != geteuid() && ev.sender_uid != reader) md_bus_reject(&ev, EPERM);
@@ -203,6 +221,7 @@ int main(int argc, char **argv)
         }
         keep_priority(own.sched_priority);
         uint64_t now = md_now_ns();
+        mark_silent(now);
         if (now - last_clock >= CLOCK_RECORD_NS) {
             push_clock();
             last_clock = now;
