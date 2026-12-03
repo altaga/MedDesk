@@ -1,3 +1,8 @@
+> ⚠️ **HACKATHON PROTOTYPE — PROOF OF CONCEPT ONLY.**
+> MedDesk is **not certified, cleared or approved by any medical or regulatory agency**. It is **not a
+> medical device**, has not been clinically validated, and must **not** be used on patients or for any
+> clinical decision. It exists only as a proof of concept for the QNX Global Hackathon 2026.
+
 # Codelab: what QNX native messages do for an urgent request
 
 About 15 minutes. You will build a server with two doors, a QNX message channel and a Unix domain

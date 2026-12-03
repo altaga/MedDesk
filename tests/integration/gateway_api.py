@@ -70,6 +70,16 @@ def mutate(cookie, csrf, body, origin=ORIGIN, extra=None):
     return call("POST", "/api/fault", body, headers)
 
 
+# A connection that sends nothing must be closed without an answer: a browser would take an unsolicited
+# error on a spare connection as the reply to the request it sends there next.
+with socket.create_connection(("127.0.0.1", args.port), timeout=10) as idle:
+    unsolicited = idle.recv(256)
+check("idle connection is closed without a response", unsolicited == b"", unsolicited[:40])
+with socket.create_connection(("127.0.0.1", args.port), timeout=10) as partial:
+    partial.sendall(b"GET / HTTP/1.1\r\n")
+    answer = partial.recv(256)
+check("unfinished request is refused (400)", answer.startswith(b"HTTP/1.1 400"), answer[:40])
+
 # Unauthenticated access
 for path in ("/api/snapshot", "/api/live", "/api/session", "/api/nothing"):
     response, data = call("GET", path)

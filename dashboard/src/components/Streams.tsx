@@ -1,7 +1,10 @@
 import type { Snapshot } from "../api";
 import { instrumentState, INSTRUMENTS, signalOf, sourceOf, type Instrument } from "../instruments";
+import { formatMs } from "../useEvents";
+import type { History } from "../useHistory";
 import type { WaveStore } from "../waveStore";
 import { Status } from "./Status";
+import { Trend } from "./Trend";
 import { Waveform } from "./Waveform";
 
 const WORDS = { receiving: "Receiving", unavailable: "Unavailable", "no-data": "No data" } as const;
@@ -36,7 +39,26 @@ function age(ms: number): string {
   return ms < 2000 ? "just now" : `${Math.round(ms / 1000)} s ago`;
 }
 
-export function Streams({ snapshot, wave }: { snapshot: Snapshot | null; wave: WaveStore }) {
+/** Each stream shows the process that owns it, so a fault and its recovery are visible where it matters. */
+function Adapter({ snapshot, instrument, history }: { snapshot: Snapshot | null; instrument: Instrument; history: History }) {
+  const service = snapshot?.services.find((s) => s.name === instrument.service);
+  const seen = history.lastReceived[instrument.id];
+  const silent = snapshot && instrumentState(snapshot, instrument) !== "receiving" && seen !== undefined
+    ? Math.floor((performance.now() - seen) / 1000) : null;
+  return (
+    <footer className="adapter">
+      {silent !== null && silent > 0 && <span className="silent">No current data for {silent} s</span>}
+      {service ? (
+        <span className="caption">
+          Adapter {service.state} · {service.restarts === 1 ? "1 restart" : `${service.restarts} restarts`}
+          {service.last_recovery_ms !== null && ` · last recovery ${formatMs(service.last_recovery_ms)}`}
+        </span>
+      ) : <span className="caption">Adapter status unknown</span>}
+    </footer>
+  );
+}
+
+export function Streams({ snapshot, wave, history }: { snapshot: Snapshot | null; wave: WaveStore; history: History }) {
   const [ecg, spo2, nibp] = INSTRUMENTS;
   const rate = signalOf(snapshot, "heart_rate");
   const saturation = signalOf(snapshot, "spo2");
@@ -56,15 +78,25 @@ export function Streams({ snapshot, wave }: { snapshot: Snapshot | null; wave: W
             <p className="veil">{ecgState === "no-data" ? "Waiting for ECG data…" : "ECG data unavailable"}</p>
           )}
         </div>
+        <p className="caption">Last 6 s · vertical lines every 1 s · bar marks 1 mV · not a calibrated ECG</p>
         <div className="below">
-          <span className="caption">Heart rate</span>
+          <div className="rate">
+            <span className="caption">Heart rate</span>
+            {snapshot && <Trend points={history.trends.heart_rate} label="Heart rate" unit="bpm" current={ecgState === "receiving"} />}
+          </div>
           <Value unit="bpm" text={whole(rate?.value)} />
         </div>
+        <Adapter snapshot={snapshot} instrument={ecg} history={history} />
       </section>
       <section className="panel" data-state={instrumentState(snapshot, spo2)}>
         <Header snapshot={snapshot} instrument={spo2} />
         <Value unit="%" text={whole(saturation?.value)} />
         <p className="caption">Oxygen saturation</p>
+        {snapshot && (
+          <Trend points={history.trends.spo2} label="Oxygen saturation" unit="%"
+            current={instrumentState(snapshot, spo2) === "receiving"} />
+        )}
+        <Adapter snapshot={snapshot} instrument={spo2} history={history} />
       </section>
       <section className="panel" data-state={instrumentState(snapshot, nibp)}>
         <Header snapshot={snapshot} instrument={nibp} />
@@ -72,6 +104,7 @@ export function Streams({ snapshot, wave }: { snapshot: Snapshot | null; wave: W
         <p className="caption">
           Non-invasive, systolic over diastolic{pressure && systolic ? ` · measured ${age(systolic.age_ms)}` : ""}
         </p>
+        <Adapter snapshot={snapshot} instrument={nibp} history={history} />
       </section>
     </div>
   );

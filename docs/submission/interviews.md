@@ -3,6 +3,12 @@
 Goal before submitting: at least five conversations. The point is to learn how device data is handled
 today and what breaks, not to sell the prototype. **No interview has been recorded here yet.**
 
+## Team experience
+
+One team member has maintained this kind of equipment. Record that first-hand account in the
+[technical review](../review/technical-review.md#6-first-hand-maintenance-experience) and present it as
+what it is: the team's own experience. Count the five conversations with people outside the team.
+
 ## Rules
 
 - Ask permission to take notes and to quote, and say how the notes will be used.

@@ -1,77 +1,76 @@
-# QNX educational codelab (borrador)
+# QNX educational codelab (draft)
 
-> **Estado: esqueleto.** Nada de esta página está verificado todavía. Cada sección
-> marcada como `PENDIENTE` necesita una corrida real antes de publicarse.
-> Los datos del prototipo son simulados y deben mostrarse como tales.
+> **Status: outline.** Nothing on this page is verified yet. Every section marked `TODO` needs a real run
+> before it is published. Prototype data is simulated and must be shown as such.
+>
+> A finished and verified codelab is in [priority-inheritance/](priority-inheritance/).
 
-Parte del roadmap del QNX Global Hackathon 2026 (ver [roadmap.md](../roadmap.md)),
-ítem "Bonus: QNX educational codelab".
+Part of the QNX Global Hackathon 2026 [roadmap](../roadmap.md), item "Bonus: QNX educational codelab".
 
-## Objetivo del codelab
+## Goal
 
-Al terminar, el lector habrá:
+At the end, the reader will have:
 
-1. Preparado una Raspberry Pi 5 con QNX 8.0 y acceso SSH.
-2. Compilado de forma nativa un servicio de recursos (resource manager) mínimo.
-3. Visto a un supervisor detectar la caída de un adaptador y reiniciarlo.
-4. Visto qué percibe un cliente cuando el adaptador muere.
+1. Prepared a Raspberry Pi 5 with QNX 8.0 and SSH access.
+2. Built a minimal resource manager natively.
+3. Watched a supervisor detect that an adapter died and restart it.
+4. Seen what a client observes when the adapter dies.
 
-## Requisitos
+## Requirements
 
-- Raspberry Pi 5 con 8 GB de RAM, microSD de 32 GB o más, fuente 5 V / 5 A USB-C PD.
-- SDK de QNX 8.0 (ver [docs/research/qnx-rpi5-recursos.md](../research/qnx-rpi5-recursos.md)).
-- Imagen QSTI para RPi 5 o BSP + compilación propia. `PENDIENTE`: confirmar cuál se usa en la corrida.
+- Raspberry Pi 5 with 8 GB of RAM, a microSD card of 32 GB or more, a 5 V / 5 A USB-C PD supply.
+- QNX 8.0 SDK (see [resources](../research/qnx-rpi5-recursos.md)).
+- QSTI image for the Raspberry Pi 5, or the BSP and your own build. `TODO`: confirm which one the run uses.
 
-## Paso 1 — Preparar la imagen y la red
+## Step 1: prepare the image and the network
 
-`PENDIENTE`: pasos de flasheo y primer arranque, con la salida real de cada comando.
+`TODO`: flashing and first boot steps, with the real output of each command.
 
-**Problema común: `Corrupted MAC on input`.** `PENDIENTE` confirmar la salida exacta.
-Arreglo verificado en la sesión de trabajo: `MACs=hmac-sha2-256` en la configuración del cliente SSH.
-`PENDIENTE`: registrar la corrida que lo confirma.
+**Common problem: `Corrupted MAC on input`.** `TODO`: confirm the exact output.
+Fix seen to work in a work session: `MACs=hmac-sha2-256` in the SSH client configuration.
+`TODO`: record the run that confirms it.
 
-**Regla de `wpa_supplicant.conf`.** El archivo de la partición de arranque debe ser más
-nuevo que el del sistema para que se aplique. `PENDIENTE`: verificar con fechas reales.
+**`wpa_supplicant.conf` rule.** The file on the boot partition must be newer than the one on the system to
+be applied. `TODO`: verify with real dates.
 
-**Acceso SSH sin contraseña.** `PENDIENTE`: pasos con una llave de prueba (sin datos personales).
+**SSH access without a password.** `TODO`: steps with a test key (no personal data).
 
-## Paso 2 — Compilar el resource manager en la Pi
+## Step 2: build the resource manager on the Pi
 
-`PENDIENTE`: el código fuente (`adapter_rm.c`) **no está en el repositorio** al momento de
-escribir esto. Antes de publicar, hay que agregarlo a `docs/codelab/` o a `services/`
-y citarlo desde aquí.
-
-```
-PENDIENTE: comando de compilación nativa y salida real
-```
-
-## Paso 3 — Ejecutar supervisor, adaptador y cliente
-
-`PENDIENTE`: el supervisor usa `waitpid` para detectar la caída del adaptador.
-`PENDIENTE`: el cliente mide el tiempo entre la caída y el primer error que ve.
-
-Resultados de una corrida (solo lo medido):
+`TODO`: the source (`adapter_rm.c`) **is not in the repository** at the time of writing. Before publishing,
+add it to `docs/codelab/` or `services/` and link it here.
 
 ```
-PENDIENTE: salida real
+TODO: native build command and real output
 ```
 
-Los datos del adaptador son simulados. `PENDIENTE`: marcarlos así en la salida.
+## Step 3: run supervisor, adapter and client
 
-## Paso 4 — Qué pasa cuando un driver muere
+`TODO`: the supervisor uses `waitpid` to detect that the adapter died.
+`TODO`: the client measures the time between the crash and the first error it sees.
 
-Hallazgos de comportamiento que se van a verificar:
+Results of one run (measured only):
 
-- Los drivers son procesos que **no se reinician solos**. `slm.cfg` no lo hace.
-  `PENDIENTE`: confirmar con una corrida.
-- Qué ve un cliente cuando el adaptador muere. `PENDIENTE`: documentar el error exacto.
+```
+TODO: real output
+```
 
-## Limitaciones
+The adapter data is simulated. `TODO`: mark it as such in the output.
 
-- No hay benchmarks en este codelab. Solo resultados de una corrida.
-- `PENDIENTE`: lista de issues de QNX que aplican (QNXE-2016, QNXE-421, QNXE-554, otros).
+## Step 4: what happens when a driver dies
 
-## Referencias
+Behaviour to verify:
 
-- [Codelabs oficiales de QNX](https://qnx.github.io/codelabs/)
-- [docs/research/qnx-rpi5-recursos.md](../research/qnx-rpi5-recursos.md)
+- Drivers are processes that **do not restart by themselves**; `slm.cfg` does not do it.
+  `TODO`: confirm with a run.
+- What a client sees when the adapter dies. `TODO`: document the exact error.
+
+## Limitations
+
+- No benchmarks in this codelab, only results of one run.
+- `TODO`: list of applicable QNX issues (QNXE-2016, QNXE-421, QNXE-554, others).
+
+## References
+
+- [Official QNX codelabs](https://qnx.github.io/codelabs/)
+- [Raspberry Pi 5 resources](../research/qnx-rpi5-recursos.md)

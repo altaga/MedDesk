@@ -8,6 +8,17 @@ export const INSTRUMENTS = [
 ] as const;
 
 export type Instrument = (typeof INSTRUMENTS)[number];
+export type InstrumentId = Instrument["id"];
+
+const PROCESS_NAMES: Record<string, string> = {
+  recorder: "Recorder",
+  ecg: "ECG adapter",
+  spo2: "SpO₂ adapter",
+  bp: "Blood pressure adapter",
+  gateway: "Gateway",
+};
+export const processName = (name: string) => PROCESS_NAMES[name] ?? name;
+
 export type StreamState = "receiving" | "unavailable" | "no-data";
 
 export function signalOf(snapshot: Snapshot | null, name: SignalName): Signal | undefined {

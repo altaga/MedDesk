@@ -268,6 +268,7 @@ static void header(char *dst, size_t size, const char *value, int *bad)
     else snprintf(dst, size, "%s", value);
 }
 
+/* Returns 0 for a request, -1 for a bad one, 1 when the peer never sent a byte. */
 static int read_request(int fd, request_t *r)
 {
     char buf[HEAD_MAX + BODY_MAX + 1];
@@ -277,7 +278,7 @@ static int read_request(int fd, request_t *r)
     while (!end) {
         if (used >= HEAD_MAX || md_now_ns() > deadline) return -1;
         ssize_t n = recv(fd, buf + used, HEAD_MAX - used, 0);
-        if (n <= 0) return -1;
+        if (n <= 0) return used ? -1 : 1;
         used += (size_t)n;
         buf[used] = '\0';
         if (strlen(buf) != used) return -1;
@@ -571,7 +572,11 @@ static void api(int fd, const request_t *r)
 static void serve(int fd)
 {
     request_t r;
-    if (read_request(fd, &r) != 0) {
+    int bad = read_request(fd, &r);
+    /* Browsers open spare connections. Answering one that sent nothing would leave a stale error
+     * waiting there, which the browser would read as the reply to its next request. */
+    if (bad > 0) return;
+    if (bad) {
         error(fd, "400 Bad Request", "invalid_request");
         return;
     }

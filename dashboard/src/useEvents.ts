@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Snapshot } from "./api";
-import { instrumentState, INSTRUMENTS } from "./instruments";
+import { instrumentState, INSTRUMENTS, processName } from "./instruments";
 import type { Link } from "./useLive";
 
 export interface Entry { id: number; time: string; text: string; tone: "ok" | "bad" }
@@ -44,11 +44,11 @@ export function useEvents(snapshot: Snapshot | null, link: Link): Entry[] {
       }
       for (const service of snapshot.services) {
         change(`restarts:${service.name}`, String(service.restarts), (old) =>
-          service.restarts > Number(old) ? { text: `${service.name} process stopped`, tone: "bad" } : null);
+          service.restarts > Number(old) ? { text: `${processName(service.name)} stopped`, tone: "bad" } : null);
         // A restart can finish between two updates, so the recovery time is its own signal.
         change(`recovery:${service.name}`, String(service.last_recovery_ms), () =>
           service.last_recovery_ms === null ? null
-          : { text: `${service.name} process healthy again after ${formatMs(service.last_recovery_ms)}`, tone: "ok" });
+          : { text: `${processName(service.name)} healthy again after ${formatMs(service.last_recovery_ms)}`, tone: "ok" });
       }
     }
 

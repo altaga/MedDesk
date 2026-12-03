@@ -1,3 +1,8 @@
+> ⚠️ **HACKATHON PROTOTYPE — PROOF OF CONCEPT ONLY.**
+> MedDesk is **not certified, cleared or approved by any medical or regulatory agency**. It is **not a
+> medical device**, has not been clinically validated, and must **not** be used on patients or for any
+> clinical decision. It exists only as a proof of concept for the QNX Global Hackathon 2026.
+
 # MedDesk
 
 **Real-time interoperability gateway for medical devices, built on QNX.**
@@ -7,9 +12,12 @@ normalizes it into one timestamped format, and keeps running when a single devic
 software component fails. Each instrument is handled by its own isolated process, so a crash in
 one acquisition path does not stop the others.
 
-> **Status: early prototype.** Adapters, bus, supervisor, recorder, gateway and dashboard run on QNX with
-> simulated instruments. MedDesk is **not a medical device**, is not validated for clinical use, and must
-> not be used to make clinical decisions. See [docs/safety-scope.md](docs/safety-scope.md).
+**Status:** early prototype. Adapters, bus, supervisor, recorder, gateway and dashboard run on QNX with
+simulated instruments. See the [safety scope and limitations](docs/safety-scope.md).
+
+![MedDesk Live with one simulated instrument silent: the ECG is marked unavailable and its heart rate removed while SpO₂ and blood pressure keep receiving](docs/images/dashboard-one-stream-down.png)
+
+*The dashboard on the Raspberry Pi with simulated instruments, after the ECG instrument went silent.*
 
 ## Scope of the prototype
 
@@ -59,6 +67,7 @@ hardware.
 - [Benchmarks: targets and measured results](docs/benchmarks.md)
 - [Roadmap](docs/roadmap.md)
 - [Architecture decision records](docs/decisions/)
+- [Team technical review sheet](docs/review/technical-review.md)
 - [Public datasets](docs/datasets.md), [demo script](docs/submission/demo-script.md), [pitch](docs/submission/pitch.md)
 - [Brand specification](brand/docs/brand-spec.md) and [naming status](brand/docs/naming.md)
 

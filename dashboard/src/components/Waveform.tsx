@@ -45,6 +45,20 @@ export function Waveform({ store, label }: { store: WaveStore; label: string }) 
         low = Math.min(low, v);
         high = Math.max(high, v);
       }
+      const scale = (height - 12) / (high - low);
+      if (store.samples.length) {
+        // A 1 mV bar: the vertical scale follows the data, so its size has to be on screen.
+        context.strokeStyle = style.color;
+        context.fillStyle = style.color;
+        context.lineWidth = 2;
+        context.beginPath();
+        context.moveTo(5, 8);
+        context.lineTo(5, 8 + scale);
+        context.stroke();
+        context.font = "12px system-ui, sans-serif";
+        context.textBaseline = "middle";
+        context.fillText("1 mV", 11, 8 + scale / 2);
+      }
       const elapsed = reduced.matches ? 0 : Math.min(performance.now() - store.receivedAt, 500) - DELAY_MS;
       const end = store.serverNow + elapsed;
       context.strokeStyle = style.color;

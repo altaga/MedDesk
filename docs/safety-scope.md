@@ -1,3 +1,8 @@
+> ⚠️ **HACKATHON PROTOTYPE — PROOF OF CONCEPT ONLY.**
+> MedDesk is **not certified, cleared or approved by any medical or regulatory agency**. It is **not a
+> medical device**, has not been clinically validated, and must **not** be used on patients or for any
+> clinical decision. It exists only as a proof of concept for the QNX Global Hackathon 2026.
+
 # Safety scope and limitations
 
 MedDesk is a research and engineering prototype. It is **not a medical device** and it is not

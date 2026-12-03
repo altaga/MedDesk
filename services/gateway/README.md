@@ -30,6 +30,9 @@ acquisition. Unavailable streams are reported without a value.
 - The process drops root to an unprivileged user before accepting connections. The supervisor accepts
   fault commands only from the gateway process it started, and only with `--fault-injection`.
 
+- A connection that never sends a byte is closed without a response. Browsers open spare connections, and
+  an unsolicited error waiting on one would be read as the reply to the next request.
+
 Tests: [`tests/integration/gateway_api.py`](../../tests/integration/gateway_api.py) (negative
 authentication, authorization, CSRF, validation) and
 [`dashboard_e2e.py`](../../tests/integration/dashboard_e2e.py).

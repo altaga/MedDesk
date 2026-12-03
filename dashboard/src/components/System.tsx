@@ -1,4 +1,5 @@
 import type { Snapshot } from "../api";
+import { processName } from "../instruments";
 import { formatMs, type Entry } from "../useEvents";
 import { Status } from "./Status";
 
@@ -31,7 +32,7 @@ export function Processes({ snapshot }: { snapshot: Snapshot | null }) {
       </header>
       {snapshot?.services.length ? (
         <div className="scroll">
-          <table>
+          <table className="processes">
             <thead>
               <tr>
                 <th scope="col">Process</th><th scope="col">State</th><th scope="col">Priority</th>
@@ -41,7 +42,7 @@ export function Processes({ snapshot }: { snapshot: Snapshot | null }) {
             <tbody>
               {snapshot.services.map((s) => (
                 <tr key={s.name}>
-                  <th scope="row">{s.name}</th>
+                  <th scope="row">{processName(s.name)}</th>
                   <td><Status tone={s.state === "healthy" ? "ok" : s.state === "down" ? "bad" : "wait"}>{s.state}</Status></td>
                   <td>{s.priority}</td>
                   <td>{s.restarts}</td>
@@ -61,7 +62,7 @@ export function Events({ entries }: { entries: Entry[] }) {
     <section className="panel">
       <header><h2>Observed changes</h2></header>
       {entries.length ? (
-        <ol className="events" aria-live="polite">
+        <ol className="events">
           {entries.map((e) => (
             <li key={e.id}><time>{e.time}</time><Status tone={e.tone}>{e.text}</Status></li>
           ))}

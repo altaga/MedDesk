@@ -2,11 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import { ApiError, currentSession, signOut, type Session } from "./api";
 import { Faults } from "./components/Faults";
 import { Login } from "./components/Login";
+import { Overview } from "./components/Overview";
 import { Status } from "./components/Status";
 import { Streams } from "./components/Streams";
 import { Events, Processes, Recording } from "./components/System";
 import { useEvents } from "./useEvents";
+import { useHistory } from "./useHistory";
 import { useLive } from "./useLive";
+import { instrumentState, INSTRUMENTS } from "./instruments";
 
 type Auth = { step: "checking" } | { step: "unreachable" } | { step: "out" } | { step: "in"; session: Session };
 
@@ -41,7 +44,16 @@ export function App() {
 function Dashboard({ session, onSignedOut }: { session: Session; onSignedOut: () => void }) {
   const { snapshot, link, wave } = useLive(onSignedOut);
   const entries = useEvents(snapshot, link);
+  const history = useHistory(snapshot);
   const [problem, setProblem] = useState("");
+
+  // The tab title carries the state, for whoever is looking at another window.
+  const failing = snapshot ? INSTRUMENTS.filter((i) => instrumentState(snapshot, i) === "unavailable").length : 0;
+  useEffect(() => {
+    document.title = link === "lost" ? "Connection lost · MedDesk Live"
+      : failing ? `${failing} unavailable · MedDesk Live` : "MedDesk Live";
+    return () => { document.title = "MedDesk Live"; };
+  }, [link, failing]);
 
   const leave = async () => {
     try {
@@ -55,6 +67,7 @@ function Dashboard({ session, onSignedOut }: { session: Session; onSignedOut: ()
 
   return (
     <>
+      <a className="skip" href="#readings">Skip to readings</a>
       <header className="bar">
         <img src="/meddesk-mark.svg" alt="" width="28" height="28" />
         <h1>MedDesk Live</h1>
@@ -65,12 +78,12 @@ function Dashboard({ session, onSignedOut }: { session: Session; onSignedOut: ()
         <span className="caption">Signed in as {session.role}</span>
         <button type="button" onClick={leave}>Sign out</button>
       </header>
-      <p className="notice">Research prototype. Not a medical device. Not for clinical use.</p>
       {problem && <p className="banner" role="alert">{problem}</p>}
       {link === "lost" && <p className="banner" role="alert">Nothing below is current. Reconnecting…</p>}
-      <main className="board">
+      <Overview snapshot={snapshot} link={link} />
+      <main className="board" id="readings" tabIndex={-1}>
         <div className="column">
-          <Streams snapshot={snapshot} wave={wave} />
+          <Streams snapshot={snapshot} wave={wave} history={history} />
           <Processes snapshot={snapshot} />
         </div>
         <div className="column">
