@@ -3,6 +3,7 @@ import { instrumentState, INSTRUMENTS, signalOf, sourceOf, type Instrument } fro
 import { formatMs } from "../useEvents";
 import type { History } from "../useHistory";
 import type { WaveStore } from "../waveStore";
+import { Motion } from "./Motion";
 import { Status } from "./Status";
 import { Trend } from "./Trend";
 import { Waveform } from "./Waveform";
@@ -22,12 +23,15 @@ function Header({ snapshot, instrument }: { snapshot: Snapshot | null; instrumen
   );
 }
 
-function Value({ text, unit }: { text: string | null; unit: string }) {
+function Value({ text, unit, param }: { text: string | null; unit: string; param: string }) {
   return (
-    <p className="reading" data-empty={text === null}>
-      <span className="number">{text ?? "—"}</span>
-      <span className="unit">{unit}</span>
-    </p>
+    <>
+      <span className="param">{param} <span className="unit">{unit}</span></span>
+      <p className="reading" data-empty={text === null}>
+        <span className="number">{text ?? "—"}</span>
+        <span className="hidden"> {unit}</span>
+      </p>
+    </>
   );
 }
 
@@ -59,7 +63,7 @@ function Adapter({ snapshot, instrument, history }: { snapshot: Snapshot | null;
 }
 
 export function Streams({ snapshot, wave, history }: { snapshot: Snapshot | null; wave: WaveStore; history: History }) {
-  const [ecg, spo2, nibp] = INSTRUMENTS;
+  const [ecg, spo2, nibp, motion] = INSTRUMENTS;
   const rate = signalOf(snapshot, "heart_rate");
   const saturation = signalOf(snapshot, "spo2");
   const systolic = signalOf(snapshot, "nibp_systolic");
@@ -68,44 +72,56 @@ export function Streams({ snapshot, wave, history }: { snapshot: Snapshot | null
   const pressure = high && low ? `${high}/${low}` : null;
   const ecgState = instrumentState(snapshot, ecg);
 
+  const spo2State = instrumentState(snapshot, spo2);
+
   return (
-    <div className="streams">
-      <section className="panel ecg" data-state={ecgState}>
+    <div className="monitor">
+      <section className="panel row" data-param="ecg" data-state={ecgState}>
         <Header snapshot={snapshot} instrument={ecg} />
-        <div className="trace">
-          <Waveform store={wave} label={`ECG waveform, last 6 seconds: ${WORDS[ecgState].toLowerCase()}`} />
-          {ecgState !== "receiving" && (
-            <p className="veil">{ecgState === "no-data" ? "Waiting for ECG data…" : "ECG data unavailable"}</p>
-          )}
-        </div>
-        <p className="caption">Last 6 s · vertical lines every 1 s · bar marks 1 mV · not a calibrated ECG</p>
-        <div className="below">
-          <div className="rate">
-            <span className="caption">Heart rate</span>
-            {snapshot && <Trend points={history.trends.heart_rate} label="Heart rate" unit="bpm" current={ecgState === "receiving"} />}
+        <div className="visual">
+          <div className="trace">
+            <Waveform store={wave} label={`ECG waveform, last 6 seconds: ${WORDS[ecgState].toLowerCase()}`} />
+            {ecgState !== "receiving" && (
+              <p className="veil">{ecgState === "no-data" ? "Waiting for ECG data…" : "ECG data unavailable"}</p>
+            )}
           </div>
-          <Value unit="bpm" text={whole(rate?.value)} />
+          <p className="caption">Last 6 s · vertical lines every 1 s · bar marks 1 mV · not a calibrated ECG</p>
+        </div>
+        <div className="numeric">
+          <Value param="HR" unit="bpm" text={whole(rate?.value)} />
+          {snapshot && <Trend points={history.trends.heart_rate} label="Heart rate" unit="bpm" current={ecgState === "receiving"} />}
         </div>
         <Adapter snapshot={snapshot} instrument={ecg} history={history} />
       </section>
-      <section className="panel" data-state={instrumentState(snapshot, spo2)}>
+      <section className="panel row" data-param="spo2" data-state={spo2State}>
         <Header snapshot={snapshot} instrument={spo2} />
-        <Value unit="%" text={whole(saturation?.value)} />
-        <p className="caption">Oxygen saturation</p>
-        {snapshot && (
-          <Trend points={history.trends.spo2} label="Oxygen saturation" unit="%"
-            current={instrumentState(snapshot, spo2) === "receiving"} />
-        )}
+        <div className="visual">
+          {snapshot && <Trend points={history.trends.spo2} label="Oxygen saturation" unit="%" current={spo2State === "receiving"} />}
+        </div>
+        <div className="numeric">
+          <Value param="SpO₂" unit="%" text={whole(saturation?.value)} />
+          <p className="caption">Oxygen saturation</p>
+        </div>
         <Adapter snapshot={snapshot} instrument={spo2} history={history} />
       </section>
-      <section className="panel" data-state={instrumentState(snapshot, nibp)}>
+      <section className="panel row" data-param="motion" data-state={instrumentState(snapshot, motion)}>
+        <Header snapshot={snapshot} instrument={motion} />
+        <Motion snapshot={snapshot} />
+        <Adapter snapshot={snapshot} instrument={motion} history={history} />
+      </section>
+      <section className="panel row compact" data-param="nibp" data-state={instrumentState(snapshot, nibp)}>
         <Header snapshot={snapshot} instrument={nibp} />
-        <Value unit="mmHg" text={pressure} />
-        <p className="caption">
-          Non-invasive, systolic over diastolic{pressure && systolic ? ` · measured ${age(systolic.age_ms)}` : ""}
-        </p>
+        <div className="visual">
+          <p className="caption">
+            Non-invasive, systolic over diastolic{pressure && systolic ? ` · measured ${age(systolic.age_ms)}` : ""}
+          </p>
+        </div>
+        <div className="numeric">
+          <Value param="NIBP" unit="mmHg" text={pressure} />
+        </div>
         <Adapter snapshot={snapshot} instrument={nibp} history={history} />
       </section>
+      <p className="caption legend">Motion is movement of the wireless sensor, not a vital sign.</p>
     </div>
   );
 }

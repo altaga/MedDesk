@@ -1,7 +1,8 @@
 /*
  * Adapter runtime: one network input, strict parsing, timestamp on arrival, publish on the bus,
  * heartbeat to the supervisor, and explicit "unavailable" marks when the instrument goes quiet.
- * The instrument link is unauthenticated; --allow restricts it to one source address.
+ * TCP and UDP instrument links are unauthenticated; MQTT links require a password. None is encrypted.
+ * --allow restricts any of them to one source address.
  */
 #include <errno.h>
 #include <signal.h>
@@ -16,8 +17,12 @@
 
 #include "meddesk/adapter.h"
 #include "meddesk/bus.h"
+#include "meddesk/mqtt.h"
 
 #define LINE_MAX_LEN 128
+#define SECRET_MAX 64
+#define LOGIN_NS 3000000000ull          /* an MQTT client must authenticate within this */
+#define SILENT_NS 30000000000ull        /* an MQTT session without any packet is closed */
 #define LATENCY_BUCKETS 20000           /* 1 us each; slower sends are counted in the last one */
 
 /* Time each publish took, from sending until the recorder had accepted it. */
@@ -135,9 +140,98 @@ static void heartbeat(state_t *st)
     }
 }
 
+/* One MQTT connection. Slot 0 is the authenticated instrument, slot 1 is waiting to authenticate. */
+typedef struct session {
+    int fd;
+    size_t used;
+    uint64_t seen_ns;
+    uint8_t buf[MD_MQTT_MAX];
+} session_t;
+
+static void drop(session_t *s)
+{
+    if (s->fd >= 0) close(s->fd);
+    s->fd = -1;
+    s->used = 0;
+}
+
+static void reply(const session_t *s, uint8_t type, int has_code, uint8_t code)
+{
+    uint8_t out[4] = { type, (uint8_t)(has_code ? 2 : 0), 0, code };
+    (void)send(s->fd, out, has_code ? 4u : 2u, MSG_DONTWAIT);
+}
+
+/* A new connection only replaces the instrument after it has proved it knows the password. */
+static void mqtt_read(state_t *st, session_t *links, int slot, const char *secret)
+{
+    session_t *s = &links[slot];
+    ssize_t n = recv(s->fd, s->buf + s->used, sizeof s->buf - s->used, 0);
+    if (n <= 0) {
+        drop(s);
+        return;
+    }
+    s->used += (size_t)n;
+    s->seen_ns = md_now_ns();
+
+    char topic[32];
+    snprintf(topic, sizeof topic, "meddesk/%s", st->def->name);
+
+    while (s->fd >= 0) {
+        md_mqtt_packet_t p;
+        md_mqtt_kind_t kind = md_mqtt_parse(s->buf, s->used, &p);
+        if (kind == MD_MQTT_NEED_MORE) return;
+        if (slot == 1) {
+            int ok = kind == MD_MQTT_CONNECT &&
+                     (md_mqtt_equals(p.user, p.user_len, st->def->name) &
+                      md_mqtt_equals(p.password, p.password_len, secret));
+            if (!ok) {
+                st->rejected++;
+                fprintf(stderr, "%s: MQTT login refused\n", st->def->name);
+                if (kind == MD_MQTT_CONNECT) reply(s, 0x20, 1, 5);      /* not authorized */
+                drop(s);
+                return;
+            }
+            reply(s, 0x20, 1, 0);
+            drop(&links[0]);
+            links[0] = *s;
+            s->fd = -1;
+            s->used = 0;
+            s = &links[0];
+            slot = 0;
+            st->announced = 0;
+            fprintf(stderr, "%s: MQTT instrument connected\n", st->def->name);
+        } else if (kind == MD_MQTT_PUBLISH && md_mqtt_equals(p.topic, p.topic_len, topic) &&
+                   p.payload_len <= LINE_MAX_LEN) {
+            char line[LINE_MAX_LEN + 1];
+            memcpy(line, p.payload, p.payload_len);
+            line[p.payload_len] = '\0';
+            handle_line(st, line);
+        } else if (kind == MD_MQTT_PING) {
+            reply(s, 0xD0, 0, 0);
+        } else {
+            if (kind != MD_MQTT_BYE) st->rejected++;
+            drop(s);
+            return;
+        }
+        memmove(s->buf, s->buf + p.size, s->used - p.size);
+        s->used -= p.size;
+    }
+}
+
+/* Leaves secret empty, which refuses every login, unless the file holds a usable password. */
+static void read_secret(const char *path, char *secret)
+{
+    secret[0] = '\0';
+    FILE *f = path ? fopen(path, "r") : NULL;
+    if (!f) return;
+    if (fgets(secret, SECRET_MAX + 1, f)) secret[strcspn(secret, "\r\n")] = '\0';
+    fclose(f);
+    if (strlen(secret) < 16) secret[0] = '\0';
+}
+
 static int open_input(md_transport_t t, int port)
 {
-    int s = socket(AF_INET, t == MD_TRANSPORT_TCP ? SOCK_STREAM : SOCK_DGRAM, 0);
+    int s = socket(AF_INET, t == MD_TRANSPORT_UDP ? SOCK_DGRAM : SOCK_STREAM, 0);
     if (s < 0) return -1;
     int one = 1;
     setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
@@ -146,7 +240,7 @@ static int open_input(md_transport_t t, int port)
     a.sin_family = AF_INET;
     a.sin_addr.s_addr = htonl(INADDR_ANY);
     a.sin_port = htons((uint16_t)port);
-    if (bind(s, (struct sockaddr *)&a, sizeof a) != 0 || (t == MD_TRANSPORT_TCP && listen(s, 1) != 0)) {
+    if (bind(s, (struct sockaddr *)&a, sizeof a) != 0 || (t != MD_TRANSPORT_UDP && listen(s, 2) != 0)) {
         close(s);
         return -1;
     }
@@ -158,11 +252,13 @@ int md_adapter_run(const md_adapter_def_t *def, int argc, char **argv)
     state_t st = { .def = def, .recorder = -1, .supervisor = -1, .service_id = -1 };
     int port = 0, stale_ms = 2000;
     in_addr_t allow = 0;
+    const char *secret_file = NULL;
     for (int i = 1; i + 1 < argc; i += 2) {
         if (!strcmp(argv[i], "--port")) port = atoi(argv[i + 1]);
         else if (!strcmp(argv[i], "--device-id")) st.device_id = (uint32_t)atoi(argv[i + 1]);
         else if (!strcmp(argv[i], "--stale-ms")) stale_ms = atoi(argv[i + 1]);
         else if (!strcmp(argv[i], "--service-id")) st.service_id = atoi(argv[i + 1]);
+        else if (!strcmp(argv[i], "--secret-file")) secret_file = argv[i + 1];
         else if (!strcmp(argv[i], "--allow")) {
             if (inet_pton(AF_INET, argv[i + 1], &allow) != 1) {
                 fprintf(stderr, "%s: bad --allow address\n", def->name);
@@ -185,9 +281,16 @@ int md_adapter_run(const md_adapter_def_t *def, int argc, char **argv)
         return 1;
     }
     fprintf(stderr, "%s: listening on %s port %d\n", def->name,
-            def->transport == MD_TRANSPORT_TCP ? "TCP" : "UDP", port);
+            def->transport == MD_TRANSPORT_UDP ? "UDP" : def->transport == MD_TRANSPORT_TCP ? "TCP" : "MQTT", port);
 
     int client = -1;
+    static session_t links[2];
+    links[0].fd = links[1].fd = -1;
+    char secret[SECRET_MAX + 1] = "";
+    if (def->transport == MD_TRANSPORT_MQTT) {
+        read_secret(secret_file, secret);
+        if (!secret[0]) fprintf(stderr, "%s: no usable --secret-file, every login will be refused\n", def->name);
+    }
     char buf[LINE_MAX_LEN + 1];
     size_t used = 0;
     int overflow = 0;
@@ -200,6 +303,11 @@ int md_adapter_run(const md_adapter_def_t *def, int argc, char **argv)
         if (client >= 0) {
             FD_SET(client, &r);
             if (client > top) top = client;
+        }
+        for (int i = 0; i < 2; i++) {
+            if (links[i].fd < 0) continue;
+            FD_SET(links[i].fd, &r);
+            if (links[i].fd > top) top = links[i].fd;
         }
         struct timeval tv = { 0, 100000 };
         int ready = select(top + 1, &r, NULL, NULL, &tv);
@@ -256,7 +364,26 @@ int md_adapter_run(const md_adapter_def_t *def, int argc, char **argv)
                     }
                 }
             }
+        } else if (ready > 0 && def->transport == MD_TRANSPORT_MQTT) {
+            for (int i = 0; i < 2; i++)
+                if (links[i].fd >= 0 && FD_ISSET(links[i].fd, &r)) mqtt_read(&st, links, i, secret);
+            if (FD_ISSET(in, &r)) {
+                struct sockaddr_in from;
+                socklen_t fl = sizeof from;
+                int c = accept(in, (struct sockaddr *)&from, &fl);
+                if (c >= 0) {
+                    if (allow && from.sin_addr.s_addr != allow) close(c);
+                    else {
+                        drop(&links[1]);
+                        links[1].fd = c;
+                        links[1].seen_ns = md_now_ns();
+                    }
+                }
+            }
         }
+        uint64_t now = md_now_ns();
+        if (links[0].fd >= 0 && now - links[0].seen_ns > SILENT_NS) drop(&links[0]);
+        if (links[1].fd >= 0 && now - links[1].seen_ns > LOGIN_NS) drop(&links[1]);
         check_stale(&st, (uint64_t)stale_ms * 1000000ull);
         heartbeat(&st);
     }

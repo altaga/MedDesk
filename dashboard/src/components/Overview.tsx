@@ -11,7 +11,7 @@ function headline(snapshot: Snapshot | null, link: Link): { tone: "ok" | "bad" |
   const states = INSTRUMENTS.map((i) => ({ label: i.label, state: instrumentState(snapshot, i) }));
   const on = states.filter((s) => s.state === "receiving").map((s) => s.label);
   const off = states.filter((s) => s.state !== "receiving").map((s) => s.label);
-  if (!off.length) return { tone: "ok", text: "All three streams are receiving" };
+  if (!off.length) return { tone: "ok", text: "All streams are receiving" };
   if (!on.length) {
     return states.every((s) => s.state === "no-data")
       ? { tone: "wait", text: "Waiting for instrument data…" }

@@ -158,6 +158,9 @@ static const char *signal_name(uint32_t s)
     case MD_SIGNAL_SPO2: return "spo2";
     case MD_SIGNAL_NIBP_SYSTOLIC: return "nibp_systolic";
     case MD_SIGNAL_NIBP_DIASTOLIC: return "nibp_diastolic";
+    case MD_SIGNAL_ACCEL_X: return "accel_x";
+    case MD_SIGNAL_ACCEL_Y: return "accel_y";
+    case MD_SIGNAL_ACCEL_Z: return "accel_z";
     default: return NULL;
     }
 }

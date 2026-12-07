@@ -9,7 +9,8 @@
   --p-rust-600: oklch(50% 0.14 45);
   --p-amber-300: oklch(80% 0.12 70);
 
-  color-scheme: light dark;
+  /* One theme: the gateway is an instrument screen, like a bedside monitor. */
+  color-scheme: dark;
   --surface: light-dark(var(--p-paper), var(--p-ink));
   --surface-raised: light-dark(oklch(99.6% 0.001 180), oklch(30.5% 0.033 210));
   --text: light-dark(var(--p-ink), var(--p-paper));
@@ -19,7 +20,22 @@
   --border: color-mix(in oklch, var(--text) 16%, transparent);
   --border-control: color-mix(in oklch, var(--text) 50%, transparent);
 
-  --radius-panel: 10px;
-  --radius-control: 6px;
+  --radius-panel: 4px;
+  --radius-control: 3px;
   --space: 0.5rem;
+}
+
+/* Patient-monitor palette: one colour per parameter, used only inside the always-dark monitor screen. */
+:root {
+  --p-ink-deep: oklch(18.5% 0.024 214);
+  --p-green-300: oklch(84% 0.17 150);
+  --p-rose-300: oklch(77% 0.12 15);
+  --p-violet-300: oklch(79% 0.1 295);
+
+  --screen: var(--p-ink-deep);
+  --screen-frame: oklch(14% 0.02 214);
+  --param-ecg: light-dark(oklch(47% 0.12 150), var(--p-green-300));
+  --param-spo2: var(--accent);
+  --param-nibp: light-dark(oklch(50% 0.13 15), var(--p-rose-300));
+  --param-motion: light-dark(oklch(50% 0.12 295), var(--p-violet-300));
 }

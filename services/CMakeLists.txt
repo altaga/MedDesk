@@ -24,6 +24,11 @@ enable_testing()
 add_executable(test_json ${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_json.c gateway/json.c)
 target_include_directories(test_json PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/gateway)
 add_test(NAME json COMMAND test_json)
+add_executable(test_mqtt ${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_mqtt.c adapters/common/mqtt.c)
+target_include_directories(test_mqtt PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/adapters/common/include)
+# The test is made of assertions, so they stay on in every build type.
+target_compile_options(test_mqtt PRIVATE $<$<NOT:$<C_COMPILER_ID:MSVC>>:-UNDEBUG>)
+add_test(NAME mqtt COMMAND test_mqtt)
 
 # Everything that uses QNX IPC is built only for QNX.
 if(CMAKE_SYSTEM_NAME STREQUAL "QNX")
@@ -34,11 +39,11 @@ if(CMAKE_SYSTEM_NAME STREQUAL "QNX")
   target_include_directories(meddesk_bus PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/bus/include)
   target_link_libraries(meddesk_bus PUBLIC meddesk_common)
 
-  add_library(meddesk_adapter STATIC adapters/common/adapter.c)
+  add_library(meddesk_adapter STATIC adapters/common/adapter.c adapters/common/mqtt.c)
   target_include_directories(meddesk_adapter PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/adapters/common/include)
   target_link_libraries(meddesk_adapter PUBLIC meddesk_bus socket)
 
-  foreach(name ecg spo2 bp)
+  foreach(name ecg spo2 bp accel)
     add_executable(meddesk-adapter-${name} adapters/${name}/${name}.c)
     target_link_libraries(meddesk-adapter-${name} PRIVATE meddesk_adapter m)
   endforeach()

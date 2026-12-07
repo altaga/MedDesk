@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, currentSession, signOut, type Session } from "./api";
+import { Clock } from "./components/Clock";
 import { Faults } from "./components/Faults";
 import { Login } from "./components/Login";
 import { Overview } from "./components/Overview";
@@ -70,11 +71,15 @@ function Dashboard({ session, onSignedOut }: { session: Session; onSignedOut: ()
       <a className="skip" href="#readings">Skip to readings</a>
       <header className="bar">
         <img src="/meddesk-mark.svg" alt="" width="28" height="28" />
-        <h1>MedDesk Live</h1>
+        <div className="brand">
+          <h1>MedDesk Live</h1>
+          <span className="caption">Instrument gateway on QNX</span>
+        </div>
         <Status tone={link === "live" ? "ok" : link === "lost" ? "bad" : "wait"}>
           {link === "live" ? "Connected" : link === "lost" ? "Connection lost" : "Connecting…"}
         </Status>
         <span className="spacer" />
+        <Clock />
         <span className="caption">Signed in as {session.role}</span>
         <button type="button" onClick={leave}>Sign out</button>
       </header>

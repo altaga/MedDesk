@@ -1,10 +1,11 @@
 import type { Signal, SignalName, Snapshot } from "./api";
 
-/** The three streams in the prototype scope. `service` is the adapter process that owns each one. */
+/** The streams in the prototype scope. `service` is the adapter process that owns each one. */
 export const INSTRUMENTS = [
   { id: "ecg", label: "ECG", service: "ecg", signals: ["ecg_waveform", "heart_rate"] },
   { id: "spo2", label: "SpO₂", service: "spo2", signals: ["spo2"] },
   { id: "nibp", label: "Blood pressure", service: "bp", signals: ["nibp_systolic", "nibp_diastolic"] },
+  { id: "motion", label: "Motion", service: "accel", signals: ["accel_x", "accel_y", "accel_z"] },
 ] as const;
 
 export type Instrument = (typeof INSTRUMENTS)[number];
@@ -15,6 +16,7 @@ const PROCESS_NAMES: Record<string, string> = {
   ecg: "ECG adapter",
   spo2: "SpO₂ adapter",
   bp: "Blood pressure adapter",
+  accel: "Motion adapter",
   gateway: "Gateway",
 };
 export const processName = (name: string) => PROCESS_NAMES[name] ?? name;

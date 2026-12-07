@@ -18,7 +18,10 @@ typedef enum md_signal {
     MD_SIGNAL_HEART_RATE = 2,
     MD_SIGNAL_SPO2 = 3,
     MD_SIGNAL_NIBP_SYSTOLIC = 4,
-    MD_SIGNAL_NIBP_DIASTOLIC = 5
+    MD_SIGNAL_NIBP_DIASTOLIC = 5,
+    MD_SIGNAL_ACCEL_X = 6,          /* g; movement, not a vital sign */
+    MD_SIGNAL_ACCEL_Y = 7,
+    MD_SIGNAL_ACCEL_Z = 8
 } md_signal_t;
 
 /* Signal quality reported by the adapter that produced the sample. */

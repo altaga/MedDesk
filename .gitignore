@@ -34,6 +34,8 @@ dist/
 Thumbs.db
 
 # Secrets and credentials: never commit
+secrets.h
+.pio/
 .env
 .env.*
 *.pem

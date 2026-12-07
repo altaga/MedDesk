@@ -4,7 +4,8 @@ export type Role = "viewer" | "operator";
 export interface Session { role: Role; csrf: string }
 
 export type Quality = "good" | "degraded" | "unavailable";
-export type SignalName = "ecg_waveform" | "heart_rate" | "spo2" | "nibp_systolic" | "nibp_diastolic";
+export type SignalName = "ecg_waveform" | "heart_rate" | "spo2" | "nibp_systolic" | "nibp_diastolic"
+  | "accel_x" | "accel_y" | "accel_z";
 
 export interface Signal { device: number; signal: SignalName; quality: Quality; age_ms: number; value: number | null }
 export interface Device { id: number; name: string; simulated: boolean }

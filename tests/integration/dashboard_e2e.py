@@ -72,6 +72,17 @@ def simulators():
                             cwd=ROOT / "simulators", stdout=subprocess.DEVNULL)
 
 
+def motion_on(page):
+    """The wireless motion sensor is optional for this test: expectations follow whether it is sending."""
+    return "Receiving" in panel(page, "Motion").locator("header").inner_text()
+
+
+def summary_text(off, on):
+    names = lambda items: items[0] if len(items) == 1 else (
+        f"{items[0]} and {items[1]}" if len(items) == 2 else ", ".join(items[:-1]) + f", and {items[-1]}")
+    return f"{names(off)} not receiving. {names(on)} still receiving."
+
+
 def panel(page, title):
     return page.locator("section.panel").filter(has=page.get_by_role("heading", name=title, exact=True))
 
@@ -152,7 +163,8 @@ with sync_playwright() as p:
     step("accessibility: live view", lambda: accessibility(page, "live"))
 
     def summary():
-        expect(page.locator(".headline")).to_have_text("All three streams are receiving")
+        expect(page.locator(".headline")).to_have_text("All streams are receiving" if motion_on(page)
+            else summary_text(["Motion"], ["ECG", "SpO₂", "Blood pressure"]))
         expect(page.get_by_role("img", name=re.compile("^Oxygen saturation over the last 2 minutes"))).to_be_visible()
     step("summary line and trends reflect the live streams", summary)
 
@@ -229,7 +241,8 @@ with sync_playwright() as p:
 
     def partial():
         expect(page).to_have_title(re.compile(r"unavailable · MedDesk Live"))
-        expect(page.locator(".headline")).to_have_text("No stream is receiving")
+        expect(page.locator(".headline")).to_have_text(
+            summary_text(["ECG", "SpO₂", "Blood pressure"], ["Motion"]) if motion_on(page) else "No stream is receiving")
     step("summary and tab title report the loss", partial)
 
     page.emulate_media(color_scheme="dark")
@@ -259,9 +272,10 @@ with sync_playwright() as p:
         sim = subprocess.Popen([sys.executable, "-m", "meddesk_sim", "--host", args.target_host, "--duration", "60",
                                 "--ecg-pause", "8", "40"], cwd=ROOT / "simulators", stdout=subprocess.DEVNULL)
         page.emulate_media(color_scheme="light")
-        expect(page.locator(".headline")).to_have_text("All three streams are receiving", timeout=20000)
-        expect(page.locator(".headline")).to_have_text(
-            "ECG not receiving. SpO₂ and Blood pressure still receiving.", timeout=20000)
+        expect(panel(page, "SpO₂").locator("header")).to_contain_text("Receiving", timeout=20000)
+        on = ["SpO₂", "Blood pressure"] + (["Motion"] if motion_on(page) else [])
+        off = ["ECG"] + ([] if "Motion" in on else ["Motion"])
+        expect(page.locator(".headline")).to_have_text(summary_text(off, on), timeout=20000)
         time.sleep(3)
         page.screenshot(path=str(shots / "one-down.png"), full_page=True)
         accessibility(page, "one stream down")
