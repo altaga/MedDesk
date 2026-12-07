@@ -1,12 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-  <style>
-    .ring { fill: none; stroke: #0B6E6C; stroke-width: 6; }
-    .pulse { fill: none; stroke: #0F2A2E; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
-    @media (prefers-color-scheme: dark) {
-      .ring { stroke: #4FC3BE; }
-      .pulse { stroke: #F7F9F8; }
-    }
-  </style>
-  <circle class="ring" cx="32" cy="32" r="27"/>
-  <path class="pulse" d="M11 34H22L27 24L33 44L38 30L41 34H53"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">MedDesk</title>
+  <style>.body{fill:#0F2A2E}.core{fill:#0B6E6C}@media (prefers-color-scheme: dark){.body{fill:#F7F9F8}.core{fill:#4FC3BE}}</style>
+  <path class="body" d="M0 4L16 16V60H0Z"/><path class="body" d="M64 4L48 16V60H64Z"/><path class="core" d="M20 24L32 34L44 24V60H20Z"/>
 </svg>

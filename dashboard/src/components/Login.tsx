@@ -24,8 +24,9 @@ export function Login({ onSignedIn }: { onSignedIn: (session: Session) => void }
 
   return (
     <main className="login">
-      <img src="/meddesk-mark.svg" alt="" width="56" height="56" />
-      <h1>MedDesk Live</h1>
+      <h1 className="wordmark">
+        <img src="/meddesk-lockup-on-dark.svg" alt="MedDesk" width="250" height="32" /> <span>Live</span>
+      </h1>
       <p className="lead">What happens when one medical device fails? Should the entire system fail with it?</p>
       <form onSubmit={submit} className="panel">
         <label htmlFor="key">Access key</label>

@@ -1,6 +1,6 @@
 # MedDesk brand specification
 
-Status: draft v0.1. Name is provisional (see [naming.md](naming.md)).
+Status: draft v0.2. Name is provisional (see [naming.md](naming.md)).
 
 ## 1. Identity
 
@@ -10,23 +10,18 @@ Status: draft v0.1. Name is provisional (see [naming.md](naming.md)).
 
 ## 2. Logo architecture
 
-- **Type:** combination mark. The symbol is a ring with an ECG-style pulse. The wordmark is set beside it.
-- **Why:** the symbol works alone at 16 px (favicon) and 48 dp (launcher). The combination mark builds name recognition.
-- **Files:**
-  - [`assets/logo/meddesk-mark.svg`](../assets/logo/meddesk-mark.svg): symbol, adapts to dark mode.
-  - [`assets/logo/favicon.svg`](../assets/logo/favicon.svg): heavier strokes for small sizes, adapts to dark mode.
-  - [`assets/logo/meddesk-lockup.svg`](../assets/logo/meddesk-lockup.svg): symbol + wordmark. Wordmark is live text; outline it before release.
+- **Type:** combination mark. Three separate solid pieces read as one M; the wordmark "MedDesk" sits beside it.
+- **Why this shape:** each piece stands on its own, like the isolated processes of the product. The middle piece takes the accent colour.
+- **Files** (in [`assets/logo/`](../assets/logo/)):
+  - `meddesk-mark.svg` and `meddesk-lockup.svg`: follow the light or dark preference.
+  - `meddesk-mark-on-dark.svg` and `meddesk-lockup-on-dark.svg`: fixed light-on-dark, for surfaces that are always dark (the dashboard).
+  - `favicon.svg`: wider middle piece and larger gaps, so the three pieces stay separate at 16 px.
 
 ### Construction
 
-- 64 × 64 grid. Ring radius 28, stroke 4 (favicon: radius 27, stroke 6).
-- Pulse baseline at y = 34. Peak at y = 24, trough at y = 44.
-- The pulse is drawn with optical intent: it does not touch the ring.
-- Clear space: keep an empty margin of at least 1/4 of the symbol's width on every side.
-
-### Optical calibration
-
-- The pulse is not mathematically centred; its sharp peak is shifted slightly right so the mass looks balanced. Verify visually at 16 px, 48 px and 512 px before release.
+- 64 x 64 grid. Outer pieces 14 wide with a sloped top (from y = 9 down to y = 21); middle piece 14 wide with a V from y = 29.5 to 35.5; baseline y = 55; gaps of 5.
+- In the lockup the mark spans the cap height of the wordmark and shares its baseline. Gap to the wordmark: 0.28 em.
+- Clear space: keep an empty margin of at least 1/4 of the mark's width on every side.
 
 ## 3. Color
 
@@ -34,9 +29,9 @@ Tokens (sRGB hex):
 
 | Token | Light | Dark |
 | --- | --- | --- |
-| `ink` (text, pulse) | `#0F2A2E` on `paper` | `#F7F9F8` on `ink` |
+| `ink` (text, logo) | `#0F2A2E` on `paper` | `#F7F9F8` on `ink` |
 | `paper` (background) | `#F7F9F8` | `#0F2A2E` |
-| `accent` (ring) | `#0B6E6C` | `#4FC3BE` |
+| `accent` (middle piece) | `#0B6E6C` | `#4FC3BE` |
 | `muted` (secondary text) | `#4A6366` | `#9DB5B7` |
 
 Contrast, computed from these hex values (WCAG 2.x relative luminance):
@@ -47,13 +42,14 @@ Contrast, computed from these hex values (WCAG 2.x relative luminance):
 - accent (dark) on ink: 7.10:1
 - muted (dark) on ink: 6.99:1
 
-The logo itself is a graphic: the ring needs 3:1 against its background. Both values pass.
+The logo itself is a graphic: every piece needs 3:1 against its background. All values pass.
 
 Not used on purpose: default blue, grey cards, glassmorphism, gradients.
 
 ## 4. Typography
 
-- Wordmark: a single geometric sans at 600 weight. Final font to be chosen and licensed before outlining. The SVG uses a system stack as a placeholder.
+- Wordmark: Sora SemiBold (600), tracking -0.015 em, converted to paths. No font file is shipped with the logo.
+- Sora is licensed under the SIL Open Font License 1.1 (source: `ofl/sora` in the Google Fonts repository).
 - UI text: system font stack. Tabular figures for numeric readings.
 
 ## 5. Usage rules

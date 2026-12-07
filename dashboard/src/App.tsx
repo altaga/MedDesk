@@ -70,9 +70,10 @@ function Dashboard({ session, onSignedOut }: { session: Session; onSignedOut: ()
     <>
       <a className="skip" href="#readings">Skip to readings</a>
       <header className="bar">
-        <img src="/meddesk-mark.svg" alt="" width="28" height="28" />
         <div className="brand">
-          <h1>MedDesk Live</h1>
+          <h1 className="wordmark">
+            <img src="/meddesk-lockup-on-dark.svg" alt="MedDesk" width="141" height="18" /> <span>Live</span>
+          </h1>
           <span className="caption">Instrument gateway on QNX</span>
         </div>
         <Status tone={link === "live" ? "ok" : link === "lost" ? "bad" : "wait"}>

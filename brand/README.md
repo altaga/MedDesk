@@ -9,7 +9,7 @@ The code lives in the separate `MedDesk` repository.
 
 - [docs/brand-spec.md](docs/brand-spec.md): logo architecture, colours, typography, usage rules, icon targets, governance.
 - [docs/naming.md](docs/naming.md): trademark search results and what must happen before release.
-- [assets/logo/](assets/logo/): SVG masters (mark, favicon, lockup). Each adapts to dark mode.
+- [assets/logo/](assets/logo/): SVG masters (mark, favicon, lockup, and fixed on-dark variants).
 
 ## Audit
 

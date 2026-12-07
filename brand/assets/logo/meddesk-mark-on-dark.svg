@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">MedDesk mark</title>
+  <style>.body{fill:#F7F9F8}.core{fill:#4FC3BE}</style>
+  <path class="body" d="M6 9L20 21V55H6Z"/><path class="body" d="M58 9L44 21V55H58Z"/><path class="core" d="M25 29.5L32 35.5L39 29.5V55H25Z"/>
+</svg>
