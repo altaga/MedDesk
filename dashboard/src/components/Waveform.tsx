@@ -1,10 +1,13 @@
 import { useEffect, useRef } from "react";
+import { CLOUD } from "../config";
 import { WINDOW_MS, type WaveStore } from "../waveStore";
 
 /** Samples further apart than this are not joined: a gap must look like a gap. */
 const GAP_MS = 60;
 /** The trace runs slightly behind so that batches arrive before they are due on screen. */
-const DELAY_MS = 150;
+const DELAY_MS = CLOUD ? 400 : 150;
+/** How far the trace keeps scrolling while no new batch arrives. */
+const COAST_MS = CLOUD ? 1000 : 500;
 
 export function Waveform({ store, label }: { store: WaveStore; label: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -59,7 +62,7 @@ export function Waveform({ store, label }: { store: WaveStore; label: string }) 
         context.textBaseline = "middle";
         context.fillText("1 mV", 11, 8 + scale / 2);
       }
-      const elapsed = reduced.matches ? 0 : Math.min(performance.now() - store.receivedAt, 500) - DELAY_MS;
+      const elapsed = reduced.matches ? 0 : Math.min(performance.now() - store.receivedAt, COAST_MS) - DELAY_MS;
       const end = store.serverNow + elapsed;
       context.strokeStyle = style.color;
       context.lineWidth = 1.6;

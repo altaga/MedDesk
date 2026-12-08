@@ -29,6 +29,17 @@ target_include_directories(test_mqtt PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/adapter
 # The test is made of assertions, so they stay on in every build type.
 target_compile_options(test_mqtt PRIVATE $<$<NOT:$<C_COMPILER_ID:MSVC>>:-UNDEBUG>)
 add_test(NAME mqtt COMMAND test_mqtt)
+# ECG 3 Click line parser, compiled from the adapter source itself.
+add_executable(test_ecg ${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_ecg.c)
+target_include_directories(test_ecg PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/common/include ${CMAKE_CURRENT_SOURCE_DIR}/adapters/common/include)
+add_test(NAME ecg COMMAND test_ecg)
+add_executable(test_spo2 ${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_spo2.c)
+target_include_directories(test_spo2 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/common/include ${CMAKE_CURRENT_SOURCE_DIR}/adapters/common/include)
+add_test(NAME spo2 COMMAND test_spo2)
+add_executable(test_catalog ${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_catalog.c recorder/catalog.c)
+target_include_directories(test_catalog PRIVATE recorder bus/include)
+target_compile_options(test_catalog PRIVATE $<$<NOT:$<C_COMPILER_ID:MSVC>>:-UNDEBUG>)
+add_test(NAME catalog COMMAND test_catalog)
 
 # Everything that uses QNX IPC is built only for QNX.
 if(CMAKE_SYSTEM_NAME STREQUAL "QNX")
@@ -48,7 +59,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "QNX")
     target_link_libraries(meddesk-adapter-${name} PRIVATE meddesk_adapter m)
   endforeach()
 
-  add_executable(meddesk-recorder recorder/recorder.c recorder/hub.c)
+  add_executable(meddesk-recorder recorder/recorder.c recorder/hub.c recorder/catalog.c)
   target_link_libraries(meddesk-recorder PRIVATE meddesk_bus)
 
   add_executable(meddesk-gateway gateway/gateway.c gateway/feed.c gateway/json.c)

@@ -13,6 +13,7 @@ acquisition. Unavailable streams are reported without a value.
 | `DELETE /api/session` | viewer + CSRF | Sign out |
 | `GET /api/live` | viewer | Server-sent events, one state object about every 100 ms |
 | `GET /api/snapshot` | viewer | The same object once |
+| `POST /api/recording` | operator + CSRF | `{"action":"start"\|"stop"}` or `{"action":"delete","id":"md-…"}`; 202 when accepted |
 | `POST /api/fault` | operator + CSRF | `{"action":"kill"\|"freeze","service":"ecg"}` or `{"action":"load","seconds":1..60}` |
 
 ## Security model

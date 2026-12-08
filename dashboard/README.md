@@ -15,6 +15,9 @@ npm run build        # type check and build into dist/, which the gateway serves
 npm run dev          # development server; needs an SSH tunnel to a running gateway on port 8080
 ```
 
+The same app is also published on the web as a read-only view that connects to the gateway (`api/`, `vercel.json`, built with
+`VITE_CLOUD=1`): see [decision 0007](../docs/decisions/0007-cloud-view.md).
+
 Behaviour that matters:
 
 - One summary line says which streams are receiving and which are not, so it is visible at a glance
@@ -26,7 +29,9 @@ Behaviour that matters:
   a 1 mV bar and is not a calibrated ECG.
 - If updates stop for 1.5 s, everything is cleared and the page says nothing is current.
 - The data source ("simulator" or "instrument") is what the instrument protocol declared.
-- "Observed changes" lists only what this browser saw; the recording on the target is the record.
+- The gateway records only on request. The operator starts, stops and deletes recordings (delete asks
+  first) on the gateway's own page; viewers and the web view only see the list.
+- "Observed changes" lists only what this browser saw; a recording on the target is the record.
 
 Checked with [`tests/integration/dashboard_e2e.py`](../tests/integration/dashboard_e2e.py), including
 automated accessibility rules (axe-core) in light, dark and unavailable states, and an automated pass with

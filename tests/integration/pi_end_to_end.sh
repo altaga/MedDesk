@@ -5,11 +5,17 @@
 BIN=$1
 SECS=$2
 cd "$(dirname "$0")/../.." || exit 1
-mkdir -p data/recordings
-rm -f data/recordings/*.mdr run.log
+# Its own recording directory: the test never touches the operator's recordings.
+REC=data/test-recordings
+CONFIG=data/test-system.conf
+mkdir -p $REC
+rm -f $REC/*.mdr run.log
+sed "s#--dir data/recordings #--dir $REC #" config/system.example.conf >$CONFIG
+grep -q -- "--dir $REC " $CONFIG || exit 1
+touch /dev/shmem/meddesk-recording     # the recorder starts recording at once, as if the operator had asked
 pid_of() { for p in /proc/[0-9]*; do c=$(cat $p/cmdline 2>/dev/null | tr "\0" " "); case "$c" in */"$1"\ *) echo ${p#/proc/}; return;; esac; done; }
 
-on -p 40 "$BIN/meddesk-supervisor" --config config/system.example.conf --bin "$BIN" </dev/null >/dev/null 2>run.log &
+on -p 40 "$BIN/meddesk-supervisor" --config $CONFIG --bin "$BIN" </dev/null >/dev/null 2>run.log &
 sleep 15
 for i in 1 2 3 4 5; do
   p=$(pid_of meddesk-adapter-ecg); echo "FAULT kill ecg adapter pid=$p" >>run.log; [ -n "$p" ] && kill -9 $p
@@ -22,4 +28,5 @@ sleep $((SECS - 35))
 p=$(pid_of meddesk-supervisor); [ -n "$p" ] && kill -TERM $p
 sleep 4
 echo "--- recordings"
-"$BIN/md_dump" data/recordings/*.mdr
+rm -f /dev/shmem/meddesk-recording
+"$BIN/md_dump" $REC/*.mdr

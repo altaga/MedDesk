@@ -452,6 +452,42 @@ static void fault(int fd, const request_t *r, role_t role)
     }
 }
 
+/* Operator only: start or stop recording, or delete one recording. */
+static void recording(int fd, const request_t *r, role_t role)
+{
+    char action[8] = "", id[MD_RECORDING_ID] = "";
+    json_field_t f[] = {
+        { .name = "action", .text = action, .text_size = sizeof action },
+        { .name = "id", .text = id, .text_size = sizeof id },
+    };
+    md_record_cmd_t cmd;
+    memset(&cmd, 0, sizeof cmd);
+    int ok = !strcmp(r->content_type, "application/json") &&
+             json_read_object(r->body, (size_t)r->content_length, f, 2) == 0 && f[0].seen;
+    if (ok && !strcmp(action, "start")) cmd.kind = MD_RECORD_START;
+    else if (ok && !strcmp(action, "stop")) cmd.kind = MD_RECORD_STOP;
+    else if (ok && !strcmp(action, "delete")) cmd.kind = MD_RECORD_DELETE;
+    else ok = 0;
+    /* An id belongs to delete and to nothing else; the recorder deletes only ids that it listed. */
+    if (ok && (cmd.kind == MD_RECORD_DELETE) != (f[1].seen && id[0])) ok = 0;
+    if (ok && id[strspn(id, "md-0123456789")]) ok = 0;
+    if (!ok) {
+        error(fd, "400 Bad Request", "invalid_request");
+        return;
+    }
+    memcpy(cmd.id, id, sizeof cmd.id);
+    const char *route = cmd.kind == MD_RECORD_START ? "POST /api/recording start"
+                      : cmd.kind == MD_RECORD_STOP ? "POST /api/recording stop" : "POST /api/recording delete";
+    switch (feed_record(&cmd)) {
+    case 0:        audit(route, "202", role); reply_json(fd, "202 Accepted", NULL, "{\"accepted\":true}"); break;
+    case ENOENT:   error(fd, "404 Not Found", "unknown_recording"); break;
+    case EBUSY:
+    case EALREADY: error(fd, "409 Conflict", "busy"); break;
+    case EINVAL:   error(fd, "400 Bad Request", "invalid_request"); break;
+    default:       audit(route, "503", role); error(fd, "503 Service Unavailable", "recorder_unavailable"); break;
+    }
+}
+
 static void stream(int fd, const char *id)
 {
     pthread_mutex_lock(&lock);
@@ -466,7 +502,7 @@ static void stream(int fd, const char *id)
                                "Connection: close\r\n" SECURITY_HEADERS "\r\n";
     char *json = malloc(FEED_JSON_MAX);
     if (json && send_all(fd, head, sizeof head - 1) == 0) {
-        uint64_t seen = 0, cursor = UINT64_MAX;
+        uint64_t seen = 0, cursor = UINT64_MAX, listed = 0;
         for (;;) {
             feed_wait(&seen, 1000);
             pthread_mutex_lock(&lock);
@@ -474,7 +510,7 @@ static void stream(int fd, const char *id)
             if (s) s->used_ns = md_now_ns();    /* an open monitor is in use; the lifetime still applies */
             pthread_mutex_unlock(&lock);
             if (!s) break;
-            size_t n = feed_json(json, FEED_JSON_MAX, &cursor, 1500);
+            size_t n = feed_json(json, FEED_JSON_MAX, &cursor, 1500, &listed);
             if (!n || send_all(fd, "data: ", 6) || send_all(fd, json, n) || send_all(fd, "\n\n", 2)) break;
         }
     }
@@ -490,6 +526,7 @@ static void api(int fd, const request_t *r)
     int is_live = !strcmp(r->path, "/api/live");
     int is_snapshot = !strcmp(r->path, "/api/snapshot");
     int is_fault = !strcmp(r->path, "/api/fault");
+    int is_recording = !strcmp(r->path, "/api/recording");
     if (is_session && !strcmp(r->method, "POST")) {
         login(fd, r);                                   /* the only route without a session */
         return;
@@ -520,7 +557,8 @@ static void api(int fd, const request_t *r)
     }
 
     /* 2. Authorize: route, method and role. */
-    const char *allowed = is_session ? "GET DELETE" : is_live || is_snapshot ? "GET" : is_fault ? "POST" : NULL;
+    const char *allowed = is_session ? "GET DELETE" : is_live || is_snapshot ? "GET"
+                          : is_fault || is_recording ? "POST" : NULL;
     if (!allowed) {
         error(fd, "404 Not Found", "not_found");
         return;
@@ -534,12 +572,13 @@ static void api(int fd, const request_t *r)
         return;
     }
     if (strcmp(r->method, "GET") && (!same_origin(r) || !same_secret(r->csrf, copy.csrf))) {
-        audit(is_fault ? "POST /api/fault" : "DELETE /api/session", "403 csrf", copy.role);
+        audit(is_fault ? "POST /api/fault" : is_recording ? "POST /api/recording" : "DELETE /api/session",
+              "403 csrf", copy.role);
         error(fd, "403 Forbidden", "forbidden");
         return;
     }
-    if (is_fault && copy.role != ROLE_OPERATOR) {
-        audit("POST /api/fault", "403 role", copy.role);
+    if ((is_fault || is_recording) && copy.role != ROLE_OPERATOR) {
+        audit(is_fault ? "POST /api/fault" : "POST /api/recording", "403 role", copy.role);
         error(fd, "403 Forbidden", "forbidden");
         return;
     }
@@ -547,12 +586,14 @@ static void api(int fd, const request_t *r)
     /* 3. Validate and act. */
     if (is_fault) {
         fault(fd, r, copy.role);
+    } else if (is_recording) {
+        recording(fd, r, copy.role);
     } else if (is_live) {
         stream(fd, id);
     } else if (is_snapshot) {
         char *json = malloc(FEED_JSON_MAX);
-        uint64_t cursor = UINT64_MAX;
-        size_t n = json ? feed_json(json, FEED_JSON_MAX, &cursor, 250) : 0;
+        uint64_t cursor = UINT64_MAX, listed = 0;
+        size_t n = json ? feed_json(json, FEED_JSON_MAX, &cursor, 250, &listed) : 0;
         if (n) respond(fd, "200 OK", "application/json", NULL, json, n);
         else error(fd, "500 Internal Server Error", "unavailable");
         free(json);

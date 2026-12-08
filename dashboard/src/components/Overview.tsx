@@ -40,7 +40,9 @@ export function Overview({ snapshot, link }: { snapshot: Snapshot | null; link: 
           <dt>Process restarts</dt>
           <dd>{services ? services.reduce((sum, s) => sum + s.restarts, 0) : "—"}</dd>
         </div>
-        <div><dt>Local recording</dt><dd>{!recorder ? "—" : !recorder.up ? "Unreachable" : recorder.saving ? "Saving" : "Idle"}</dd></div>
+        <div><dt>Local recording</dt><dd>
+          {!recorder ? "—" : !recorder.up ? "Unreachable" : !recorder.recording ? "Off" : recorder.saving ? "Recording" : "Not saving"}
+        </dd></div>
       </dl>
     </section>
   );

@@ -5,7 +5,7 @@
 
 #include "meddesk/measurement.h"
 
-typedef enum md_transport { MD_TRANSPORT_TCP, MD_TRANSPORT_UDP, MD_TRANSPORT_MQTT } md_transport_t;
+typedef enum md_transport { MD_TRANSPORT_TCP, MD_TRANSPORT_UDP, MD_TRANSPORT_MQTT, MD_TRANSPORT_SERIAL } md_transport_t;
 
 typedef struct md_adapter_def {
     const char *name;

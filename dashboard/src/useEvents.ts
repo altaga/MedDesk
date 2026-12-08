@@ -35,6 +35,10 @@ export function useEvents(snapshot: Snapshot | null, link: Link): Entry[] {
     }
 
     if (snapshot) {
+      if (snapshot.recorder.up) {
+        const { recording } = snapshot.recorder;
+        change("recording", String(recording), () => ({ text: recording ? "Recording started" : "Recording stopped", tone: "ok" }));
+      }
       for (const instrument of INSTRUMENTS) {
         const state = instrumentState(snapshot, instrument);
         change(`stream:${instrument.id}`, state, (old) =>

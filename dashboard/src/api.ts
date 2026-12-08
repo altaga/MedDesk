@@ -17,9 +17,13 @@ export interface Service {
   last_recovery_ms: number | null;
 }
 
+export interface RecordingFile { id: string; started: number; seconds: number; bytes: number; active: boolean }
+
 export interface Snapshot {
   now_ms: number;
-  recorder: { up: false } | { up: true; saving: boolean; saved: number; dropped: number };
+  recorder: { up: false } | { up: true; recording: boolean; saving: boolean; saved: number; dropped: number };
+  /** Newest first. The gateway sends it only when it changes; the live hooks keep the last one. */
+  recordings?: { total: number; items: RecordingFile[] };
   devices: Device[];
   signals: Signal[];
   supervisor: { up: false } | { up: true; fault_injection: boolean; load_remaining_ms: number };
@@ -28,6 +32,8 @@ export interface Snapshot {
 }
 
 export type Fault = { action: "kill" | "freeze"; service: string } | { action: "load"; seconds: number };
+
+export type RecordingCommand = { action: "start" } | { action: "stop" } | { action: "delete"; id: string };
 
 export class ApiError extends Error {
   constructor(readonly status: number) {
@@ -43,6 +49,21 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
 
 export async function currentSession(): Promise<Session> {
   return (await request("/api/session")).json();
+}
+
+/** Web view only: leaves a WebRTC offer for the gateway and returns the id to ask for its answer with. */
+export async function requestConnection(session: Session, sdp: string): Promise<string> {
+  const response = await request("/api/signal", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-MedDesk-CSRF": session.csrf },
+    body: JSON.stringify({ sdp }),
+  });
+  return (await response.json()).id;
+}
+
+/** Web view only: the gateway's answer, or null while it has not arrived. */
+export async function connectionAnswer(id: string): Promise<string | null> {
+  return (await (await request(`/api/signal?id=${encodeURIComponent(id)}`)).json()).sdp;
 }
 
 export async function signIn(key: string): Promise<Session> {
@@ -63,5 +84,14 @@ export async function injectFault(session: Session, fault: Fault): Promise<void>
     method: "POST",
     headers: { "Content-Type": "application/json", "X-MedDesk-CSRF": session.csrf },
     body: JSON.stringify(fault),
+  });
+}
+
+/** Gateway page only: operator orders for the recorder. */
+export async function recordingCommand(session: Session, command: RecordingCommand): Promise<void> {
+  await request("/api/recording", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-MedDesk-CSRF": session.csrf },
+    body: JSON.stringify(command),
   });
 }

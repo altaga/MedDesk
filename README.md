@@ -106,7 +106,7 @@ ssh <target> sudo cat <repository>/data/secrets/viewer.key
 ```
 
 Stop the supervisor with Ctrl+C. Check the recordings (owned by root) with
-`sudo ./build/md_dump data/recordings/*.mdr`, and export them with
+`sudo ./build/md_dump data/recordings/*.mdr` (recording is off until the operator starts it), and export them with
 `python scripts/export_fhir.py <files> -o bundle.json` (experimental; [validator result](docs/interoperability.md)).
 
 Tests are listed in [tests/](tests/).

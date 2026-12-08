@@ -10,3 +10,7 @@ direction gets a new record that supersedes the old one.
 | 0002 | Append-only recording files with a checksum per record | Proposed |
 | 0003 | The simulated SpO₂ instrument uses TCP instead of a serial port | Proposed |
 | 0004 | Supervision and acquisition never wait for the recording file system | Proposed |
+| 0005 | The wireless accelerometer sends over MQTT, and its adapter is the endpoint | Proposed |
+| 0006 | Firmware updates are signed on the build PC and delivered by the gateway | Proposed |
+| 0007 | Viewers on the web connect to the gateway by WebRTC | Proposed |
+| 0008 | The gateway records only when the operator asks | Proposed |

@@ -25,7 +25,27 @@ static int recorder_up, supervisor_up;
 static uint64_t sequence;
 static md_live_wave_t wave[WAVE_RING];
 static uint64_t wave_head, wave_base;       /* wave_base: first sample after the last gap in history */
-static int command_coid = -1;
+static int command_coid = -1, record_coid = -1;
+static md_recordings_reply_t recordings;
+static uint64_t recordings_generation;      /* 0 until the first list arrives */
+
+/* Asks for the list of recordings only when the recorder says that it changed. */
+static void collect_recordings(int coid, uint64_t instance, uint64_t version)
+{
+    static md_recordings_reply_t r;
+    static uint64_t have_instance, have_version;
+    static int have;
+    if (have && instance == have_instance && version == have_version) return;
+    md_msg_t q = { .type = MD_MSG_RECORDINGS };
+    if (md_bus_call(coid, &q, &r, sizeof r) != 0) return;
+    have = 1;
+    have_instance = instance;
+    have_version = version;
+    pthread_mutex_lock(&lock);
+    recordings = r;
+    recordings_generation++;
+    pthread_mutex_unlock(&lock);
+}
 
 static void collect_live(int *coid)
 {
@@ -58,6 +78,7 @@ static void collect_live(int *coid)
     pthread_mutex_lock(&lock);
     recorder_up = ok;
     pthread_mutex_unlock(&lock);
+    if (ok) collect_recordings(*coid, r.instance, r.recordings_version);
 }
 
 static void collect_status(int *coid)
@@ -176,8 +197,9 @@ static void put_recorder(out_t *o, uint64_t now)
         put(o, "\"recorder\":{\"up\":false},\"devices\":[],\"signals\":[]");
         return;
     }
-    int saving = live.saved_ns && now - live.saved_ns < RECORDING_FRESH_NS;
-    put(o, "\"recorder\":{\"up\":true,\"saving\":%s,\"saved\":%llu,\"dropped\":%llu}", saving ? "true" : "false",
+    int saving = live.recording && live.saved_ns && now - live.saved_ns < RECORDING_FRESH_NS;
+    put(o, "\"recorder\":{\"up\":true,\"recording\":%s,\"saving\":%s,\"saved\":%llu,\"dropped\":%llu}",
+        live.recording ? "true" : "false", saving ? "true" : "false",
         (unsigned long long)live.records_saved, (unsigned long long)live.records_dropped);
     put(o, ",\"devices\":[");
     for (unsigned i = 0; i < live.ndevices && i < MD_LIVE_DEVICES; i++) {
@@ -224,7 +246,22 @@ static void put_services(out_t *o, uint64_t now)
     put(o, "]");
 }
 
-size_t feed_json(char *out, size_t size, uint64_t *cursor, unsigned backlog)
+static void put_recordings(out_t *o, uint64_t *listed)
+{
+    if (!recorder_up || *listed == recordings_generation) return;
+    *listed = recordings_generation;
+    put(o, ",\"recordings\":{\"total\":%u,\"items\":[", recordings.total);
+    for (unsigned i = 0; i < recordings.n && i < MD_RECORDINGS; i++) {
+        const md_recording_t *r = &recordings.item[i];
+        put(o, "%s{\"id\":", i ? "," : "");
+        put_name(o, r->id, sizeof r->id);
+        put(o, ",\"started\":%llu,\"seconds\":%u,\"bytes\":%llu,\"active\":%s}", (unsigned long long)r->started_s,
+            r->seconds, (unsigned long long)r->bytes, r->active ? "true" : "false");
+    }
+    put(o, "]}");
+}
+
+size_t feed_json(char *out, size_t size, uint64_t *cursor, unsigned backlog, uint64_t *listed)
 {
     out_t o = { out, size, 0 };
     pthread_mutex_lock(&lock);
@@ -232,6 +269,7 @@ size_t feed_json(char *out, size_t size, uint64_t *cursor, unsigned backlog)
     put(&o, "{\"now_ms\":%.1f,", (double)now / 1e6);
     put_recorder(&o, now);
     put_services(&o, now);
+    put_recordings(&o, listed);
 
     uint64_t oldest = wave_head > WAVE_RING ? wave_head - WAVE_RING : 0;
     if (oldest < wave_base) oldest = wave_base;
@@ -265,6 +303,27 @@ int feed_fault(const md_fault_t *fault)
         if (rc != 0 && rc != EPERM && rc != ENOENT && rc != EBUSY && rc != EINVAL) {
             md_bus_close(command_coid);
             command_coid = -1;
+            rc = EHOSTUNREACH;
+        }
+    }
+    pthread_mutex_unlock(&command_lock);
+    return rc;
+}
+
+int feed_record(const md_record_cmd_t *cmd)
+{
+    md_msg_t msg = { .type = MD_MSG_RECORD };
+    msg.u.record = *cmd;
+    int rc = EHOSTUNREACH;
+    pthread_mutex_lock(&command_lock);
+    /* A connection kept from before may lead to a recorder that has since restarted: try a new one once. */
+    for (int attempt = 0; attempt < 2 && rc == EHOSTUNREACH; attempt++) {
+        if (record_coid < 0) record_coid = md_bus_connect(MD_BUS_RECORDER);
+        if (record_coid < 0) break;
+        rc = md_bus_call(record_coid, &msg, NULL, 0) == 0 ? 0 : errno;
+        if (rc != 0 && rc != EPERM && rc != ENOENT && rc != EBUSY && rc != EALREADY && rc != EINVAL) {
+            md_bus_close(record_coid);
+            record_coid = -1;
             rc = EHOSTUNREACH;
         }
     }

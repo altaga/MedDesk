@@ -14,16 +14,20 @@ start)
     # A supervisor left running would be measured instead of the build being installed.
     if running; then echo "services already running: stop them first"; exit 1; fi
     sh scripts/install.sh "$BIN" >/dev/null || exit 1
-    mkdir -p data/recordings $STATE
-    rm -f data/recordings/*.mdr run.log
-    CONFIG=config/system.example.conf
+    # Its own recording directory: a benchmark never touches the operator's recordings.
+    mkdir -p data/test-recordings $STATE
+    rm -f data/test-recordings/*.mdr run.log
+    CONFIG=$STATE/system.conf
+    sed 's#--dir data/recordings #--dir data/test-recordings #' config/system.example.conf >$CONFIG
+    grep -q -- '--dir data/test-recordings ' $CONFIG || exit 1
     if [ "$2" = starved ]; then
         # R1 only: put the recorder deliberately below the load, so that serving a publish depends on
         # the priority the adapter passes with its message.
+        sed 's/^recorder 25 /recorder 14 /' $STATE/system.conf >$STATE/starved.conf
         CONFIG=$STATE/starved.conf
-        sed 's/^recorder 25 /recorder 14 /' config/system.example.conf >$CONFIG
         grep -q '^recorder 14 ' $CONFIG || exit 1
     fi
+    touch /dev/shmem/meddesk-recording     # recording is what is being measured
     on -p 40 "$BIN/meddesk-supervisor" --config $CONFIG --bin "$BIN" </dev/null >/dev/null 2>run.log &
     sleep 3
     running || { echo "the supervisor did not stay up:"; cat run.log; exit 1; }
@@ -31,6 +35,7 @@ start)
 stop)
     slay -f -s TERM meddesk-supervisor >/dev/null 2>&1
     sleep 5
+    rm -f /dev/shmem/meddesk-recording
     ;;
 load-delayed)
     # Starts after SSH has returned: under this load SSH gets no CPU. The load reports what it consumed.

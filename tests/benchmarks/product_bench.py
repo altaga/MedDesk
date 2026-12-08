@@ -63,7 +63,7 @@ def finish(sim, timeout):
 def collect(label, sent):
     target("stop")
     log = remote("cat meddesk/run.log", 120)
-    dump = remote("cd meddesk && sudo ./build/md_dump data/recordings/*.mdr", 600)
+    dump = remote("cd meddesk && sudo ./build/md_dump data/test-recordings/*.mdr", 600)
     (out / f"{label}.run.log").write_text(log, encoding="utf-8")
     (out / f"{label}.dump.txt").write_text(dump, encoding="utf-8")
     result = {"sent": sent, "checksums_ok": "STOPPED AT" not in dump and "all checksums ok" in dump, "signals": {}}

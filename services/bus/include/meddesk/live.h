@@ -9,6 +9,8 @@
 #define MD_LIVE_SIGNALS 16
 #define MD_LIVE_WAVE 256            /* waveform samples per reply */
 #define MD_STATUS_SERVICES 8
+#define MD_RECORDINGS 64            /* newest recordings per reply */
+#define MD_RECORDING_ID 40
 
 typedef struct md_live_device {
     uint32_t id;
@@ -39,6 +41,9 @@ typedef struct md_live_reply {
     uint64_t records_dropped;
     uint64_t saved_ns;              /* last successful flush, 0 if none yet */
     uint32_t reset;                 /* the cursor in the query was not usable */
+    uint32_t recording;             /* 1 while measurements are being stored */
+    uint32_t reserved;
+    uint64_t recordings_version;    /* changes when the list of recordings does */
     uint32_t ndevices, nsignals, nwave;
     md_live_device_t device[MD_LIVE_DEVICES];
     md_live_signal_t signal[MD_LIVE_SIGNALS];
@@ -79,5 +84,31 @@ typedef struct md_fault {
     uint32_t seconds;               /* MD_FAULT_LOAD only */
     char service[16];               /* MD_FAULT_KILL and MD_FAULT_FREEZE */
 } md_fault_t;
+
+typedef struct md_recording {
+    char id[MD_RECORDING_ID];       /* file name without ".mdr" */
+    uint64_t started_s;             /* Unix time, as the gateway knew it */
+    uint64_t bytes;
+    uint32_t seconds;
+    uint32_t active;                /* still being written */
+} md_recording_t;
+
+typedef struct md_recordings_reply {
+    uint64_t version;
+    uint32_t n;                     /* entries below, newest first */
+    uint32_t total;                 /* recordings that exist */
+    md_recording_t item[MD_RECORDINGS];
+} md_recordings_reply_t;
+
+typedef enum md_record_kind {
+    MD_RECORD_START = 1,
+    MD_RECORD_STOP = 2,
+    MD_RECORD_DELETE = 3
+} md_record_kind_t;
+
+typedef struct md_record_cmd {
+    uint32_t kind;                  /* md_record_kind_t */
+    char id[MD_RECORDING_ID];       /* MD_RECORD_DELETE only */
+} md_record_cmd_t;
 
 #endif /* MEDDESK_LIVE_H */

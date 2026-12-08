@@ -217,6 +217,33 @@ tbody tr { border-block-start: 1px solid var(--border); }
 .events li { display: flex; gap: calc(var(--space) * 1.5); align-items: baseline; }
 .events time { color: var(--text-muted); font-size: 0.82rem; }
 
+.recording-list { max-block-size: 18rem; overflow-y: auto; border-block: 1px solid var(--border); }
+.recording-list ol { margin: 0; padding: 0; list-style: none; }
+.recording-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space);
+  padding-block: 0.4rem;
+  padding-inline-end: 0.25rem;
+}
+.recording-list li + li { border-block-start: 1px solid var(--border); }
+.recording-list li > .caption { grid-column: 1; }
+.recording-list li > button { grid-column: 2; grid-row: 1 / span 2; }
+
+dialog {
+  max-inline-size: min(26rem, calc(100vw - 2rem));
+  padding: calc(var(--space) * 3);
+  color: var(--text);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-panel);
+}
+dialog::backdrop { background: color-mix(in oklab, var(--screen-frame) 75%, transparent); }
+dialog h3 { margin-block: 0 var(--space); margin-inline: 0; font-size: 1rem; }
+dialog .actions { display: flex; flex-wrap: wrap; justify-content: end; gap: var(--space); margin-block-start: calc(var(--space) * 2); }
+dialog .destructive { color: var(--attention); border-color: var(--attention); }
+
 button, input {
   min-block-size: 2.25rem;
   padding-inline: 0.85rem;

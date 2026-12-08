@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, currentSession, signOut, type Session } from "./api";
+import { CLOUD } from "./config";
 import { Clock } from "./components/Clock";
 import { Faults } from "./components/Faults";
 import { Login } from "./components/Login";
 import { Overview } from "./components/Overview";
+import { Recordings } from "./components/Recordings";
 import { Status } from "./components/Status";
 import { Streams } from "./components/Streams";
-import { Events, Processes, Recording } from "./components/System";
+import { Events, Processes } from "./components/System";
 import { useEvents } from "./useEvents";
 import { useHistory } from "./useHistory";
 import { useLive } from "./useLive";
@@ -33,7 +35,7 @@ export function App() {
   if (auth.step === "unreachable") {
     return (
       <main className="login">
-        <p role="alert">The gateway cannot be reached.</p>
+        <p role="alert">The {CLOUD ? "service" : "gateway"} cannot be reached.</p>
         <button type="button" onClick={check}>Try again</button>
       </main>
     );
@@ -43,7 +45,7 @@ export function App() {
 }
 
 function Dashboard({ session, onSignedOut }: { session: Session; onSignedOut: () => void }) {
-  const { snapshot, link, wave } = useLive(onSignedOut);
+  const { snapshot, link, wave, notice } = useLive(session, onSignedOut);
   const entries = useEvents(snapshot, link);
   const history = useHistory(snapshot);
   const [problem, setProblem] = useState("");
@@ -74,7 +76,7 @@ function Dashboard({ session, onSignedOut }: { session: Session; onSignedOut: ()
           <h1 className="wordmark">
             <img src="/meddesk-lockup-on-dark.svg" alt="MedDesk" width="141" height="18" /> <span>Live</span>
           </h1>
-          <span className="caption">Instrument gateway on QNX</span>
+          <span className="caption">{CLOUD ? "Read-only web view of a gateway on QNX" : "Instrument gateway on QNX"}</span>
         </div>
         <Status tone={link === "live" ? "ok" : link === "lost" ? "bad" : "wait"}>
           {link === "live" ? "Connected" : link === "lost" ? "Connection lost" : "Connecting…"}
@@ -85,7 +87,9 @@ function Dashboard({ session, onSignedOut }: { session: Session; onSignedOut: ()
         <button type="button" onClick={leave}>Sign out</button>
       </header>
       {problem && <p className="banner" role="alert">{problem}</p>}
-      {link === "lost" && <p className="banner" role="alert">Nothing below is current. Reconnecting…</p>}
+      {link === "lost" && <p className="banner" role="alert">
+        {CLOUD ? `${notice} Nothing below is current. Trying again…` : "Nothing below is current. Reconnecting…"}
+      </p>}
       <Overview snapshot={snapshot} link={link} />
       <main className="board" id="readings" tabIndex={-1}>
         <div className="column">
@@ -93,7 +97,7 @@ function Dashboard({ session, onSignedOut }: { session: Session; onSignedOut: ()
           <Processes snapshot={snapshot} />
         </div>
         <div className="column">
-          <Recording snapshot={snapshot} />
+          <Recordings session={session} snapshot={snapshot} />
           <Faults session={session} snapshot={snapshot} />
           <Events entries={entries} />
         </div>

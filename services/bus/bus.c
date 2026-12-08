@@ -53,6 +53,8 @@ static size_t msg_size(const md_msg_t *msg)
     if (msg->type == MD_MSG_LIVE) return head + sizeof msg->u.live;
     if (msg->type == MD_MSG_STATUS) return head;
     if (msg->type == MD_MSG_FAULT) return head + sizeof msg->u.fault;
+    if (msg->type == MD_MSG_RECORD) return head + sizeof msg->u.record;
+    if (msg->type == MD_MSG_RECORDINGS) return head;
     if (msg->type == MD_MSG_DATA && msg->count >= 1 && msg->count <= MD_BATCH_MAX)
         return head + (size_t)msg->count * sizeof msg->u.m[0];
     return 0;

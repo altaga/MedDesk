@@ -12,8 +12,16 @@
 #include <unistd.h>
 #include <arpa/inet.h>
 #include <netinet/in.h>
+#include <fcntl.h>
 #include <sys/select.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
+#include <termios.h>
+#include <time.h>
+#ifdef __QNX__
+#include <devctl.h>
+#include <sys/dcmd_chr.h>
+#endif
 
 #include "meddesk/adapter.h"
 #include "meddesk/bus.h"
@@ -88,15 +96,16 @@ broken:
     return -1;
 }
 
-static void handle_line(state_t *st, const char *line)
+/* Returns what the parser returned: measurements published, 0 for a recognised line without data, -1. */
+static int handle_line(state_t *st, const char *line)
 {
     md_msg_t msg = { .type = MD_MSG_DATA };
     int n = st->def->parse(line, msg.u.m, &st->simulated);
     if (n < 0) {
         st->rejected++;
-        return;
+        return n;
     }
-    if (n == 0) return;
+    if (n == 0) return 0;
     uint64_t now = md_now_ns();
     for (int i = 0; i < n; i++) {
         msg.u.m[i].timestamp_ns = now;
@@ -108,6 +117,7 @@ static void handle_line(state_t *st, const char *line)
     st->available = 1;
     if (publish(st, &msg) == 0) st->published += (unsigned)n;
     else st->dropped += (unsigned)n;
+    return n;
 }
 
 /* No data for too long: say so, once, instead of leaving the last value looking current. */
@@ -247,14 +257,183 @@ static int open_input(md_transport_t t, int port)
     return s;
 }
 
+/* Serial line at 115200 8N1, raw: no echo, no line discipline, no signal characters. */
+static int open_serial(const char *path)
+{
+    int fd = open(path, O_RDONLY | O_NOCTTY | O_NONBLOCK);
+    if (fd < 0) return -1;
+    struct termios t;
+    if (tcgetattr(fd, &t) != 0) {
+        close(fd);
+        return -1;
+    }
+    t.c_iflag = 0;
+    t.c_oflag = 0;
+    t.c_lflag = 0;
+    /* No HUPCL: closing the port must not toggle the modem lines either. */
+    t.c_cflag = (t.c_cflag & ~(tcflag_t)(CSIZE | PARENB | CSTOPB | HUPCL)) | CS8 | CREAD | CLOCAL;
+#ifdef __QNX__
+    /*
+     * No hardware flow control (devc-serusb enables it by default): these boards do not wire CTS, so
+     * nothing written to them would leave, and RTS must stay under our control (see below).
+     */
+    t.c_cflag &= ~(tcflag_t)(IHFLOW | OHFLOW);
+#endif
+    if (cfsetispeed(&t, B115200) != 0 || cfsetospeed(&t, B115200) != 0 || tcsetattr(fd, TCSANOW, &t) != 0) {
+        close(fd);
+        return -1;
+    }
+#ifdef __QNX__
+    /*
+     * ESP32 boards with a USB-UART bridge wire RTS and DTR to the chip's EN and IO0 pins (auto-reset).
+     * Measured on the Pi with devc-serusb (cp210x) and a TTGO LoRa32 V1: with both lines low the
+     * ESP32 stays in reset and sends nothing; with both high it boots and streams. Raise both.
+     */
+    int lines = _CTL_DTR_CHG | _CTL_DTR | _CTL_RTS_CHG | _CTL_RTS;
+    int rc = devctl(fd, DCMD_CHR_SERCTL, &lines, sizeof lines, NULL);
+    if (rc != EOK) fprintf(stderr, "serial %s: cannot set DTR/RTS: %s\n", path, strerror(rc));
+#endif
+    tcflush(fd, TCIFLUSH);
+    return fd;
+}
+
+/*
+ * Serial link. With "--serial auto" the adapter does not care which /dev/serusbN its board got: it tries
+ * the ports in turn and keeps the one whose lines its parser recognises. Identical USB bridges are
+ * numbered in plug-in order, so a fixed path breaks as soon as the boards are plugged in another order.
+ *
+ * A port in use is marked with /tmp/meddesk-serial-<port>.lock holding the owner's pid and name, so two
+ * adapters never read the same port once one has it (both would get half of the lines). A lock whose pid
+ * is gone is stale and taken over.
+ *
+ * A firmware update (scripts/ota/ota_push.py) borrows the port: it writes its pid to
+ * /tmp/meddesk-serial-<port>.update, and the adapter lets go until that process ends or the file is older
+ * than SERIAL_UPDATE_MAX_S. The stream goes unavailable meanwhile.
+ */
+#define SERIAL_SCAN_MAX 8
+#define SERIAL_CLAIM_LINES 3                /* recognised lines needed to keep a port */
+#define SERIAL_PROBE_NS 5000000000ull       /* give up on a port that shows none in this time */
+#define SERIAL_PROBE_REJECTS 20             /* ... or that sends this many foreign lines first */
+#define SERIAL_LOST_REJECTS 300             /* a kept port that only sends foreign lines: board swapped */
+#define SERIAL_UPDATE_MAX_S 300             /* longest a firmware update may hold a port */
+#define SERIAL_SILENT_NS 10000000000ull     /* a kept port without a byte: reopen it */
+
+typedef struct serial_link {
+    const char *spec;           /* a device path, or "auto" */
+    int fd, claimed, next;
+    char path[64], lock[96];
+    uint64_t opened_ns, retry_ns, data_ns;
+    unsigned recognised, rejects;
+} serial_link_t;
+
+/* Is a firmware update using the port this lock belongs to? */
+static int update_requested(const char *lock)
+{
+    char request[96];
+    snprintf(request, sizeof request, "%.*s.update", (int)(strlen(lock) - strlen(".lock")), lock);
+    FILE *f = fopen(request, "r");
+    if (!f) return 0;
+    int owner = 0;
+    struct stat info;
+    int recent = fstat(fileno(f), &info) == 0 && time(NULL) - info.st_mtime < SERIAL_UPDATE_MAX_S;
+    if (fscanf(f, "%d", &owner) != 1) owner = 0;
+    fclose(f);
+    return recent && owner > 0 && (kill(owner, 0) == 0 || errno == EPERM);
+}
+
+static int lock_port(const char *lock, const char *name)
+{
+    for (int attempt = 0; attempt < 2; attempt++) {
+        int fd = open(lock, O_WRONLY | O_CREAT | O_EXCL, 0644);
+        if (fd >= 0) {
+            char owner[48];
+            int len = snprintf(owner, sizeof owner, "%d %s\n", (int)getpid(), name);
+            if (write(fd, owner, (size_t)len) != len) { close(fd); unlink(lock); return -1; }
+            close(fd);
+            return 0;
+        }
+        if (errno != EEXIST) return -1;
+        FILE *f = fopen(lock, "r");
+        int owner = 0;
+        if (f) {
+            if (fscanf(f, "%d", &owner) != 1) owner = 0;
+            fclose(f);
+        }
+        if (owner > 0 && owner != (int)getpid() && (kill(owner, 0) == 0 || errno == EPERM)) return -1;
+        unlink(lock);                       /* stale: its owner is gone */
+    }
+    return -1;
+}
+
+static void serial_release(state_t *st, serial_link_t *s, const char *why)
+{
+    if (s->fd < 0) return;
+    close(s->fd);
+    s->fd = -1;
+    unlink(s->lock);
+    fprintf(stderr, "%s: serial %s released (%s)\n", st->def->name, s->path, why);
+    s->claimed = 0;
+}
+
+/* Opens the fixed port, or the next free candidate in auto mode. */
+static void serial_try_open(state_t *st, serial_link_t *s, uint64_t now)
+{
+    int autoscan = !strcmp(s->spec, "auto");
+    for (int tries = 0; tries < (autoscan ? SERIAL_SCAN_MAX : 1); tries++) {
+        if (autoscan) {
+            snprintf(s->path, sizeof s->path, "/dev/serusb%d", s->next + 1);
+            s->next = (s->next + 1) % SERIAL_SCAN_MAX;
+        } else {
+            snprintf(s->path, sizeof s->path, "%s", s->spec);
+        }
+        if (access(s->path, F_OK) != 0) continue;
+        const char *base = strrchr(s->path, '/');
+        snprintf(s->lock, sizeof s->lock, "/tmp/meddesk-serial-%s.lock", base ? base + 1 : s->path);
+        if (update_requested(s->lock)) continue;
+        if (lock_port(s->lock, st->def->name) != 0) continue;     /* another adapter has it */
+        s->fd = open_serial(s->path);
+        if (s->fd < 0) {
+            unlink(s->lock);
+            continue;
+        }
+        s->opened_ns = s->data_ns = now;
+        s->recognised = s->rejects = 0;
+        s->claimed = !autoscan;                   /* a fixed path is ours by configuration */
+        fprintf(stderr, "%s: %s serial %s at 115200\n", st->def->name, autoscan ? "probing" : "reading", s->path);
+        return;
+    }
+}
+
+/* Feeds one line and decides, in auto mode, whether the port is ours. */
+static void serial_line(state_t *st, serial_link_t *s, const char *line)
+{
+    int n = handle_line(st, line);
+    if (n >= 0 && line[0]) {
+        s->recognised++;
+        s->rejects = 0;
+        if (!s->claimed && s->recognised >= SERIAL_CLAIM_LINES) {
+            s->claimed = 1;
+            fprintf(stderr, "%s: serial %s identified as %s\n", st->def->name, s->path, st->def->name);
+        }
+    } else if (n < 0) {
+        s->rejects++;
+        if (!s->claimed && s->recognised == 0 && s->rejects >= SERIAL_PROBE_REJECTS)
+            serial_release(st, s, "another instrument");
+        else if (s->claimed && strcmp(s->spec, "auto") == 0 && s->rejects >= SERIAL_LOST_REJECTS)
+            serial_release(st, s, "only foreign lines: board swapped?");
+    }
+}
+
 int md_adapter_run(const md_adapter_def_t *def, int argc, char **argv)
 {
     state_t st = { .def = def, .recorder = -1, .supervisor = -1, .service_id = -1 };
     int port = 0, stale_ms = 2000;
     in_addr_t allow = 0;
     const char *secret_file = NULL;
+    const char *serial_path = NULL;
     for (int i = 1; i + 1 < argc; i += 2) {
         if (!strcmp(argv[i], "--port")) port = atoi(argv[i + 1]);
+        else if (!strcmp(argv[i], "--serial")) serial_path = argv[i + 1];
         else if (!strcmp(argv[i], "--device-id")) st.device_id = (uint32_t)atoi(argv[i + 1]);
         else if (!strcmp(argv[i], "--stale-ms")) stale_ms = atoi(argv[i + 1]);
         else if (!strcmp(argv[i], "--service-id")) st.service_id = atoi(argv[i + 1]);
@@ -266,8 +445,10 @@ int md_adapter_run(const md_adapter_def_t *def, int argc, char **argv)
             }
         }
     }
-    if (port <= 0 || port > 65535 || st.device_id == 0 || stale_ms <= 0) {
-        fprintf(stderr, "%s: --port, --device-id and --stale-ms are required\n", def->name);
+    int serial = def->transport == MD_TRANSPORT_SERIAL;
+    if (st.device_id == 0 || stale_ms <= 0 || (serial ? !serial_path : (port <= 0 || port > 65535))) {
+        fprintf(stderr, "%s: --device-id and --stale-ms are required, plus --serial (serial) or --port (network)\n",
+                def->name);
         return 2;
     }
     st.stale_ms = (uint32_t)stale_ms;
@@ -275,13 +456,22 @@ int md_adapter_run(const md_adapter_def_t *def, int argc, char **argv)
     signal(SIGTERM, on_term);
     signal(SIGPIPE, SIG_IGN);
 
-    int in = open_input(def->transport, port);
-    if (in < 0) {
-        fprintf(stderr, "%s: cannot listen on port %d: %s\n", def->name, port, strerror(errno));
-        return 1;
+    int in = -1;
+    serial_link_t sl = { .spec = serial_path, .fd = -1 };
+    if (serial) {
+        sl.retry_ns = md_now_ns();
+        serial_try_open(&st, &sl, sl.retry_ns);
+        if (sl.fd < 0)      /* not plugged in yet: keep running, the loop retries once a second */
+            fprintf(stderr, "%s: no serial port for %s yet; retrying\n", def->name, serial_path);
+    } else {
+        in = open_input(def->transport, port);
+        if (in < 0) {
+            fprintf(stderr, "%s: cannot listen on port %d: %s\n", def->name, port, strerror(errno));
+            return 1;
+        }
+        fprintf(stderr, "%s: listening on %s port %d\n", def->name,
+                def->transport == MD_TRANSPORT_UDP ? "UDP" : def->transport == MD_TRANSPORT_TCP ? "TCP" : "MQTT", port);
     }
-    fprintf(stderr, "%s: listening on %s port %d\n", def->name,
-            def->transport == MD_TRANSPORT_UDP ? "UDP" : def->transport == MD_TRANSPORT_TCP ? "TCP" : "MQTT", port);
 
     int client = -1;
     static session_t links[2];
@@ -298,8 +488,15 @@ int md_adapter_run(const md_adapter_def_t *def, int argc, char **argv)
     while (!stop) {
         fd_set r;
         FD_ZERO(&r);
-        FD_SET(in, &r);
-        int top = in;
+        int top = -1;
+        if (in >= 0) {
+            FD_SET(in, &r);
+            top = in;
+        }
+        if (sl.fd >= 0) {
+            FD_SET(sl.fd, &r);
+            if (sl.fd > top) top = sl.fd;
+        }
         if (client >= 0) {
             FD_SET(client, &r);
             if (client > top) top = client;
@@ -313,7 +510,30 @@ int md_adapter_run(const md_adapter_def_t *def, int argc, char **argv)
         int ready = select(top + 1, &r, NULL, NULL, &tv);
         if (ready < 0 && errno != EINTR) break;
 
-        if (ready > 0 && def->transport == MD_TRANSPORT_UDP && FD_ISSET(in, &r)) {
+        if (ready > 0 && serial && sl.fd >= 0 && FD_ISSET(sl.fd, &r)) {
+            /* Serial lines: the device sends one line per record. Read in bulk, split on '\n'. */
+            char chunk[512];
+            ssize_t n = read(sl.fd, chunk, sizeof chunk);
+            if (n > 0) sl.data_ns = md_now_ns();
+            if (n == 0 || (n < 0 && errno != EAGAIN && errno != EINTR)) {
+                serial_release(&st, &sl, "device gone");
+                used = 0;
+                overflow = 0;
+            }
+            for (ssize_t i = 0; n > 0 && i < n && sl.fd >= 0; i++) {
+                if (chunk[i] == '\n') {
+                    buf[used] = '\0';
+                    if (overflow) st.rejected++;
+                    else serial_line(&st, &sl, buf);
+                    used = 0;
+                    overflow = 0;
+                } else if (used < LINE_MAX_LEN) {
+                    if (chunk[i] != '\r') buf[used++] = chunk[i];
+                } else {
+                    overflow = 1;
+                }
+            }
+        } else if (ready > 0 && def->transport == MD_TRANSPORT_UDP && FD_ISSET(in, &r)) {
             struct sockaddr_in from;
             socklen_t fl = sizeof from;
             ssize_t n = recvfrom(in, buf, sizeof buf, 0, (struct sockaddr *)&from, &fl);
@@ -382,11 +602,31 @@ int md_adapter_run(const md_adapter_def_t *def, int argc, char **argv)
             }
         }
         uint64_t now = md_now_ns();
+        if (serial && sl.fd >= 0 && update_requested(sl.lock)) serial_release(&st, &sl, "firmware update");
+        /* In auto mode, a port that showed nothing of ours in time goes back to the pool. */
+        if (serial && sl.fd >= 0 && !sl.claimed && now - sl.opened_ns > SERIAL_PROBE_NS)
+            serial_release(&st, &sl, "nothing recognised");
+        /*
+         * Seen on the Pi: the ECG port went silent right after start while its board was fine, until it was
+         * opened again. Reopening also raises DTR/RTS, which brings back a board held in reset.
+         */
+        if (serial && sl.fd >= 0 && sl.claimed && now > sl.data_ns && now - sl.data_ns > SERIAL_SILENT_NS)
+            serial_release(&st, &sl, "silent: reopening");
+        if (serial && sl.fd < 0) {
+            used = 0;
+            overflow = 0;
+        }
+        /* No port (unplugged, reset, or none of ours yet): try again once a second. */
+        if (serial && sl.fd < 0 && now - sl.retry_ns >= 1000000000ull) {
+            sl.retry_ns = now;
+            serial_try_open(&st, &sl, now);
+        }
         if (links[0].fd >= 0 && now - links[0].seen_ns > SILENT_NS) drop(&links[0]);
         if (links[1].fd >= 0 && now - links[1].seen_ns > LOGIN_NS) drop(&links[1]);
         check_stale(&st, (uint64_t)stale_ms * 1000000ull);
         heartbeat(&st);
     }
+    if (serial) serial_release(&st, &sl, "stopping");
     fprintf(stderr, "%s: stopped, published=%llu dropped=%llu rejected=%llu\n",
             def->name, st.published, st.dropped, st.rejected);
     if (latency_count)

@@ -14,12 +14,17 @@
 // sensor/module and the number is not a clinical measurement. The screen shows
 // raw IR/RED, perfusion and R so you can judge whether the signal is sane.
 // When there is no valid signal the screen shows "--", never a made-up value.
+//
+// Firmware updates arrive signed over the same USB serial link (ota_serial.cpp).
 
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include <Arduino.h>
 #include <Wire.h>
 #include <math.h>
+
+#include "ota_serial.h"
+#include "version.h"
 
 // This TTGO has a 26 MHz crystal but the Arduino core assumes 40 MHz, so the
 // UART runs at 26/40 of the requested rate. Asking for 115200 * 40/26 makes the
@@ -217,6 +222,8 @@ static void draw() {
     oled.print(F("--"));
   }
   oled.setTextSize(1);
+  oled.setCursor(0, 23);
+  oled.printf("v%d%s", FW_VERSION, otaPending() ? "?" : "");
   oled.setCursor(64, 0);
   oled.print(status);
   oled.setCursor(64, 9);
@@ -244,11 +251,27 @@ static void draw() {
   oled.display();
 }
 
+// Shown while an update is received. Measuring pauses.
+static void drawUpdate(int percent) {
+  if (!oledReady) return;
+  oled.clearDisplay();
+  oled.setTextColor(SSD1306_WHITE);
+  oled.setTextSize(1);
+  oled.setCursor(0, 8);
+  oled.print(F("Actualizando firmware"));
+  oled.drawRect(0, 28, 128, 12, SSD1306_WHITE);
+  oled.fillRect(2, 30, 124 * percent / 100, 8, SSD1306_WHITE);
+  oled.setCursor(0, 48);
+  oled.printf("%d%%", percent);
+  oled.display();
+}
+
 void setup() {
+  Serial.setRxBufferSize(2048);
   Serial.begin(SERIAL_BAUD_REQUEST);
   delay(1500);
   Serial.println();
-  Serial.println(F("=== MAX30100 SpO2 + OLED (TTGO LoRa32 V1) ==="));
+  Serial.printf("=== MAX30100 SpO2 + OLED (TTGO LoRa32 V1) fw %d ===\n", FW_VERSION);
 
   Wire1.begin(PIN_OLED_SDA, PIN_OLED_SCL, 400000);
   // begin() pulses RST (GPIO16) first; scan only after that, otherwise the
@@ -270,6 +293,9 @@ void setup() {
 
 void loop() {
   static uint32_t lastDraw = 0, lastRetry = 0;
+
+  // Before anything else, so a board with a broken sensor can still be updated.
+  otaSerialLoop(sensorReady && filled == WINDOW, drawUpdate);
 
   if (!sensorReady) {
     if (millis() - lastRetry > 3000) {

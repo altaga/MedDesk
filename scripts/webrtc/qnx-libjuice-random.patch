@@ -1,0 +1,23 @@
+diff --git a/src/random.c b/src/random.c
+index 46bd8f8..f39a7a0 100644
+--- a/src/random.c
++++ b/src/random.c
+@@ -49,6 +49,18 @@ static int random_bytes(void *buf, size_t size) {
+ 	return !status ? 0 : -1;
+ }
+ 
++#elif defined(__QNXNTO__)
++
++#include <openssl/rand.h>
++#include <stdlib.h>
++
++// ICE credentials must be unpredictable: use OpenSSL's generator and never fall back to rand()
++static int random_bytes(void *buf, size_t size) {
++	if (RAND_bytes(buf, (int)size) != 1)
++		abort();
++	return 0;
++}
++
+ #else
+ static int random_bytes(void *buf, size_t size) {
+ 	(void)buf;

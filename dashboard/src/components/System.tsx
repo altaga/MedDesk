@@ -3,26 +3,6 @@ import { processName } from "../instruments";
 import { formatMs, type Entry } from "../useEvents";
 import { Status } from "./Status";
 
-export function Recording({ snapshot }: { snapshot: Snapshot | null }) {
-  const recorder = snapshot?.recorder;
-  return (
-    <section className="panel">
-      <header>
-        <h2>Local recording</h2>
-        {!recorder ? <Status tone="wait">Unknown</Status>
-          : !recorder.up ? <Status tone="bad">Recorder unreachable</Status>
-          : recorder.saving ? <Status tone="ok">Saving</Status>
-          : <Status tone="wait">Nothing saved recently</Status>}
-      </header>
-      <dl className="facts">
-        <div><dt>Records saved</dt><dd>{recorder?.up ? recorder.saved.toLocaleString() : "—"}</dd></div>
-        <div><dt>Records dropped</dt><dd>{recorder?.up ? recorder.dropped.toLocaleString() : "—"}</dd></div>
-      </dl>
-      <p className="caption">Stored on the gateway itself; no internet service is involved. Counts restart with the recorder.</p>
-    </section>
-  );
-}
-
 export function Processes({ snapshot }: { snapshot: Snapshot | null }) {
   return (
     <section className="panel">

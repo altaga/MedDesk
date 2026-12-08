@@ -139,8 +139,9 @@ def main():
         raise SystemExit("MedDesk is running: stop it first")
     work = Path(tempfile.mkdtemp(prefix="meddesk-silent-"))
     (work / "system.conf").write_text(
-        f"recorder 25 meddesk-recorder --dir {work} --reader-uid 3999\n"
+        f"recorder 25 meddesk-recorder --dir {work} --reader-uid 3999 --state {work}/recording\n"
         f"ecg 30 meddesk-adapter-ecg --device-id 1 --port {PORT} --stale-ms {STALE_MS}\n")
+    (work / "recording").touch()      # record from the start, as if the operator had asked
     instrument = Instrument()
     with open(work / "run.log", "w") as log:
         supervisor = subprocess.Popen(

@@ -12,7 +12,9 @@
 #include <math.h>
 #include <mqtt_client.h>
 
+#include "ota.h"
 #include "secrets.h"
+#include "version.h"
 
 constexpr uint32_t SAMPLE_MS = 20;       // 50 Hz
 constexpr uint32_t DRAW_MS = 100;        // 10 Hz screen
@@ -109,9 +111,12 @@ static void draw(bool fresh) {
   canvas.setCursor(8, 6);
   canvas.print("Acelerometro");
   canvas.setTextSize(1);
-  canvas.setCursor(168, 10);
+  canvas.setCursor(168, 4);
   canvas.setTextColor(mqttUp ? TFT_GREEN : TFT_ORANGE);
   canvas.print(linkText);
+  canvas.setCursor(168, 18);
+  canvas.setTextColor(TFT_DARKGREY);
+  canvas.printf("firmware v%d%s", FW_VERSION, otaPending() ? " (verificando)" : "");
   canvas.setTextColor(TFT_WHITE);
   canvas.setTextSize(2);
 
@@ -140,6 +145,20 @@ static void draw(bool fresh) {
     float b = trace[(traceHead + i) % TRACE_LEN];
     canvas.drawLine(i - 1, traceY(a), i, traceY(b), TFT_CYAN);
   }
+  canvas.pushSprite(0, 0);
+}
+
+// Shown while an update is received. Sampling and sending pause, so MedDesk marks the stream unavailable.
+static void drawUpdate(int percent) {
+  canvas.fillSprite(TFT_BLACK);
+  canvas.setTextColor(TFT_WHITE);
+  canvas.setTextSize(2);
+  canvas.setCursor(8, 80);
+  canvas.print("Actualizando firmware");
+  canvas.drawRect(8, 120, 304, 24, TFT_WHITE);
+  canvas.fillRect(10, 122, 300 * percent / 100, 20, TFT_CYAN);
+  canvas.setCursor(8, 160);
+  canvas.printf("%d%%", percent);
   canvas.pushSprite(0, 0);
 }
 
@@ -186,6 +205,7 @@ void loop() {
 
   bool fresh = lastData != 0 && now - lastData < STALE_MS;
   keepLink(now);
+  otaLoop(mqttUp, drawUpdate);
 
   // Nothing is sent without a fresh sample, so the gateway marks the stream unavailable.
   static uint32_t lastSend = 0;

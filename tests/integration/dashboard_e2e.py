@@ -154,8 +154,27 @@ with sync_playwright() as p:
             expect(panel(page, title).locator("header")).to_contain_text("Receiving", timeout=20000)
         expect(panel(page, "SpO₂").locator(".number")).to_have_text(re.compile(r"^\d+$"))
         expect(panel(page, "Blood pressure").locator(".number")).to_have_text(re.compile(r"^\d+/\d+$"))
-        expect(panel(page, "Local recording").locator("header")).to_contain_text("Saving")
-    step("three streams receiving and recording", all_receiving)
+    step("three streams receiving", all_receiving)
+
+    def recording():
+        recordings = panel(page, "Recordings")
+        expect(recordings.locator("header")).to_contain_text("Not recording")
+        recordings.get_by_role("button", name="Start recording").click()
+        expect(recordings.locator("header")).to_have_text(re.compile("Recording$"), timeout=10000)
+        expect(recordings.get_by_role("listitem").first).to_contain_text("recording now")
+        recordings.get_by_role("button", name="Stop recording").click()
+        expect(recordings.locator("header")).to_contain_text("Not recording", timeout=10000)
+        newest = recordings.get_by_role("listitem").first
+        expect(newest).not_to_contain_text("recording now")
+        # Delete asks first, and only removes the recording this test has just made.
+        newest.get_by_role("button", name=re.compile("^Delete")).click()
+        dialog = page.get_by_role("dialog")
+        expect(dialog.get_by_role("button", name="Keep it")).to_be_focused()
+        accessibility(page, "delete dialog")
+        before = recordings.get_by_role("listitem").count()
+        dialog.get_by_role("button", name="Delete recording").click()
+        expect(recordings.get_by_role("listitem")).to_have_count(before - 1, timeout=10000)
+    step("operator starts, stops and deletes a recording", recording)
     step("source declared by the instrument protocol",
          lambda: expect(panel(page, "ECG")).to_contain_text("Source: simulator"))
     time.sleep(6)
