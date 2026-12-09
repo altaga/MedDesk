@@ -36,6 +36,16 @@ int main(void)
     assert(m[0].quality == MD_QUALITY_GOOD);
     assert(sim == 0);
 
+    /* The pulse curve flows only while the number does. */
+    assert(parse("P=-212", m, &sim) == 1);
+    assert(m[0].signal == MD_SIGNAL_PLETH_WAVEFORM && m[0].value == -212.0 && m[0].quality == MD_QUALITY_GOOD);
+    assert(parse("P=", m, &sim) == -1);
+    assert(parse("P=12x", m, &sim) == -1);
+    assert(parse("P=70000", m, &sim) == -1);
+    assert(parse("P=nan", m, &sim) == -1);
+    assert(parse(none, m, &sim) == 0);
+    assert(parse("P=40", m, &sim) == 0);
+
     /* No valid reading: nothing is published. */
     assert(parse("SpO2=-- IR=1203 RED=988 [Pon el dedo]", m, &sim) == 0);
     assert(parse("SpO2=-- IR=48000 RED=39000 [Senal debil]", m, &sim) == 0);
@@ -52,6 +62,14 @@ int main(void)
     assert(parse("SpO2=97.0", m, &sim) == -1);
     assert(parse("SPO2 1 97", m, &sim) == -1);
     assert(parse("random", m, &sim) == -1);
+
+    /* Condition of the instrument, from what the board says. */
+    assert(parse("SpO2=-- IR=0 RED=0 [Sin sensor]", m, &sim) == 0 && state() == MD_STATE_NO_SENSOR);
+    assert(parse("SpO2=-- IR=1203 RED=988 [Pon el dedo]", m, &sim) == 0 && state() == MD_STATE_STANDBY);
+    assert(parse(none, m, &sim) == 0 && state() == MD_STATE_BAD_SIGNAL);
+    assert(parse("[max30100] no response at 0x57", m, &sim) == 0 && state() == MD_STATE_NO_SENSOR);
+    for (int i = 0; i < 3; i++) assert(parse(good, m, &sim) == 0 && state() == MD_STATE_STANDBY);
+    assert(parse(good, m, &sim) == 1 && state() == MD_STATE_OK);
 
     puts("test_spo2: ok");
     return 0;

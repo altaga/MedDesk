@@ -1,26 +1,30 @@
 import type { Snapshot } from "../api";
-import { instrumentState, INSTRUMENTS, signalOf, sourceOf, type Instrument } from "../instruments";
+import { conditionOf, CONDITIONS, hintOf, instrumentState, INSTRUMENTS, isFault, signalOf, sourceOf, type Instrument } from "../instruments";
 import { formatMs } from "../useEvents";
 import type { History } from "../useHistory";
-import type { WaveStore } from "../waveStore";
+import type { Waves } from "../waveStore";
 import { Motion } from "./Motion";
 import { Status } from "./Status";
 import { Trend } from "./Trend";
 import { Waveform } from "./Waveform";
 
-const WORDS = { receiving: "Receiving", unavailable: "Unavailable", "no-data": "No data" } as const;
-
 function Header({ snapshot, instrument }: { snapshot: Snapshot | null; instrument: Instrument }) {
-  const state = instrumentState(snapshot, instrument);
+  const { word, tone } = CONDITIONS[conditionOf(snapshot, instrument)];
   const source = sourceOf(snapshot, instrument);
   return (
     <header>
       <h2>{instrument.label}</h2>
-      <Status tone={state === "receiving" ? "ok" : state === "unavailable" ? "bad" : "wait"}>{WORDS[state]}</Status>
+      <Status tone={tone}>{word}</Status>
       {/* Where the data comes from is declared by the instrument protocol itself. */}
       {source && <span className="source">Source: {source.simulated ? "simulator" : "instrument"}</span>}
     </header>
   );
+}
+
+/** How the row looks: a fault is outlined, a bad signal keeps its curve readable. */
+function look(snapshot: Snapshot | null, instrument: Instrument) {
+  const condition = conditionOf(snapshot, instrument);
+  return condition === "ok" || condition === "bad_signal" ? "receiving" : isFault(condition) ? "unavailable" : "no-data";
 }
 
 function Value({ text, unit, param }: { text: string | null; unit: string; param: string }) {
@@ -39,18 +43,16 @@ function whole(value: number | null | undefined): string | null {
   return value === null || value === undefined ? null : value.toFixed(0);
 }
 
-function age(ms: number): string {
-  return ms < 2000 ? "just now" : `${Math.round(ms / 1000)} s ago`;
-}
-
 /** Each stream shows the process that owns it, so a fault and its recovery are visible where it matters. */
 function Adapter({ snapshot, instrument, history }: { snapshot: Snapshot | null; instrument: Instrument; history: History }) {
   const service = snapshot?.services.find((s) => s.name === instrument.service);
   const seen = history.lastReceived[instrument.id];
   const silent = snapshot && instrumentState(snapshot, instrument) !== "receiving" && seen !== undefined
     ? Math.floor((performance.now() - seen) / 1000) : null;
+  const hint = hintOf(conditionOf(snapshot, instrument), instrument);
   return (
     <footer className="adapter">
+      {hint && <span className="hint">{hint}</span>}
       {silent !== null && silent > 0 && <span className="silent">No current data for {silent} s</span>}
       {service ? (
         <span className="caption">
@@ -62,41 +64,45 @@ function Adapter({ snapshot, instrument, history }: { snapshot: Snapshot | null;
   );
 }
 
-export function Streams({ snapshot, wave, history }: { snapshot: Snapshot | null; wave: WaveStore; history: History }) {
-  const [ecg, spo2, nibp, motion] = INSTRUMENTS;
+export function Streams({ snapshot, waves, history }: { snapshot: Snapshot | null; waves: Waves; history: History }) {
+  const [ecg, spo2, motion] = INSTRUMENTS;
   const rate = signalOf(snapshot, "heart_rate");
   const saturation = signalOf(snapshot, "spo2");
-  const systolic = signalOf(snapshot, "nibp_systolic");
-  const high = whole(systolic?.value);
-  const low = whole(signalOf(snapshot, "nibp_diastolic")?.value);
-  const pressure = high && low ? `${high}/${low}` : null;
-  const ecgState = instrumentState(snapshot, ecg);
-
-  const spo2State = instrumentState(snapshot, spo2);
+  const heart = conditionOf(snapshot, ecg);
+  const pulse = conditionOf(snapshot, spo2);
+  const current = (name: "ecg_waveform" | "pleth_waveform") => {
+    const signal = signalOf(snapshot, name);
+    return !!signal && signal.quality !== "unavailable";
+  };
+  const beating = current("ecg_waveform") && heart !== "no_device";
+  const pulsing = current("pleth_waveform") && pulse === "ok";
 
   return (
     <div className="monitor">
-      <section className="panel row" data-param="ecg" data-state={ecgState}>
+      <section className="panel row" data-param="ecg" data-state={look(snapshot, ecg)}>
         <Header snapshot={snapshot} instrument={ecg} />
         <div className="visual">
-          <div className="trace">
-            <Waveform store={wave} label={`ECG waveform, last 6 seconds: ${WORDS[ecgState].toLowerCase()}`} />
-            {ecgState !== "receiving" && (
-              <p className="veil">{ecgState === "no-data" ? "Waiting for ECG data…" : "ECG data unavailable"}</p>
-            )}
+          <div className="trace" data-current={beating}>
+            <Waveform curve="ecg" store={waves.ecg} label={`ECG waveform, last 6 seconds: ${beating ? "receiving" : "not current"}`} />
+            {!beating && <p className="veil">{heart === "ok" ? "Waiting for ECG data…" : CONDITIONS[heart].word}</p>}
           </div>
           <p className="caption">Last 6 s · vertical lines every 1 s · bar marks 1 mV · not a calibrated ECG</p>
         </div>
         <div className="numeric">
           <Value param="HR" unit="bpm" text={whole(rate?.value)} />
-          {snapshot && <Trend points={history.trends.heart_rate} label="Heart rate" unit="bpm" current={ecgState === "receiving"} />}
+          {snapshot && <Trend points={history.trends.heart_rate} label="Heart rate" unit="bpm" current={heart === "ok"} />}
         </div>
         <Adapter snapshot={snapshot} instrument={ecg} history={history} />
       </section>
-      <section className="panel row" data-param="spo2" data-state={spo2State}>
+      <section className="panel row" data-param="spo2" data-state={look(snapshot, spo2)}>
         <Header snapshot={snapshot} instrument={spo2} />
         <div className="visual">
-          {snapshot && <Trend points={history.trends.spo2} label="Oxygen saturation" unit="%" current={spo2State === "receiving"} />}
+          <div className="trace" data-current={pulsing}>
+            <Waveform curve="pleth" store={waves.pleth}
+              label={`Pulse waveform, last 6 seconds: ${pulsing ? "receiving" : "not current"}`} />
+            {!pulsing && <p className="veil">{pulse === "ok" ? "No pulse waveform from the sensor" : CONDITIONS[pulse].word}</p>}
+          </div>
+          <p className="caption">Pulse waveform, last 6 s · relative sensor units · not calibrated</p>
         </div>
         <div className="numeric">
           <Value param="SpO₂" unit="%" text={whole(saturation?.value)} />
@@ -104,24 +110,12 @@ export function Streams({ snapshot, wave, history }: { snapshot: Snapshot | null
         </div>
         <Adapter snapshot={snapshot} instrument={spo2} history={history} />
       </section>
-      <section className="panel row" data-param="motion" data-state={instrumentState(snapshot, motion)}>
+      <section className="panel row" data-param="motion" data-state={look(snapshot, motion)}>
         <Header snapshot={snapshot} instrument={motion} />
         <Motion snapshot={snapshot} />
         <Adapter snapshot={snapshot} instrument={motion} history={history} />
       </section>
-      <section className="panel row compact" data-param="nibp" data-state={instrumentState(snapshot, nibp)}>
-        <Header snapshot={snapshot} instrument={nibp} />
-        <div className="visual">
-          <p className="caption">
-            Non-invasive, systolic over diastolic{pressure && systolic ? ` · measured ${age(systolic.age_ms)}` : ""}
-          </p>
-        </div>
-        <div className="numeric">
-          <Value param="NIBP" unit="mmHg" text={pressure} />
-        </div>
-        <Adapter snapshot={snapshot} instrument={nibp} history={history} />
-      </section>
-      <p className="caption legend">Motion is movement of the wireless sensor, not a vital sign.</p>
+      <p className="caption legend">Motion is movement of the wireless sensor, not a vital sign. The movement model runs on the sensor; its output is shown as is and is not an assessment.</p>
     </div>
   );
 }

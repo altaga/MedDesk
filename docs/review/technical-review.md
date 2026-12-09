@@ -26,7 +26,6 @@ alarms.
 | 1.1 | ECG sample | millivolts, accepted −10 to 10, simulator sends 250/s | | | | |
 | 1.2 | Heart rate | beats/min, accepted 0 to 350, shown as a whole number | | | | |
 | 1.3 | SpO₂ | percent, accepted 0 to 100, shown rounded to a whole number | | | | |
-| 1.4 | Non-invasive blood pressure | mmHg, systolic 30 to 300, diastolic 10 to 200 and below systolic; no mean pressure | | | | |
 | 1.5 | Signal quality | only "good" or "unavailable"; no probe-off, lead-off, motion or low-perfusion states | | | | |
 | 1.6 | Timestamps | time of arrival at the gateway, not the instrument's time | | | | |
 
@@ -36,10 +35,8 @@ alarms.
 | --- | --- | --- | --- | --- | --- | --- |
 | 2.1 | ECG and heart rate | unavailable after 1.5 s without data | | | | |
 | 2.2 | SpO₂ | unavailable after 2.5 s without data (simulator sends one per second) | | | | |
-| 2.3 | Blood pressure | unavailable after 12 s (simulator sends every 5 s). A real cuff measures every few minutes, so this limit would not suit one | | | | |
 | 2.4 | Dashboard loses the gateway | everything is cleared after 1.5 s without updates | | | | |
 | 2.5 | What an unavailable stream shows | no number, the words "Unavailable" or "No data", ECG trace covered by a message | | | | |
-| 2.6 | Blood pressure age | the dashboard shows how long ago the shown pressure was received | | | | |
 
 ## 3. Display
 
@@ -61,7 +58,6 @@ alarms.
 | --- | --- | --- | --- | --- | --- | --- |
 | 4.1 | Heart rate | LOINC 8867-4, UCUM `/min` | | | | |
 | 4.2 | SpO₂ | LOINC 2708-6 and 59408-5, UCUM `%` | | | | |
-| 4.3 | Blood pressure | panel LOINC 85354-9 with 8480-6 and 8462-4, UCUM `mm[Hg]` | | | | |
 | 4.4 | ECG waveform | sampled data in mV with a text code only; sample period estimated from arrival times | | | | |
 | 4.5 | Status and subject | observations are `preliminary`; there is no patient, and the subject says so in text | | | | |
 | 4.6 | Simulated data | tagged `HTEST` (test health data) | | | | |

@@ -2,19 +2,26 @@ import { useEffect, useRef } from "react";
 import { CLOUD } from "../config";
 import { WINDOW_MS, type WaveStore } from "../waveStore";
 
-/** Samples further apart than this are not joined: a gap must look like a gap. */
-const GAP_MS = 60;
+/**
+ * `ecg` is in millivolts and carries a 1 mV bar. `pleth` has no unit: it fills the height with what the
+ * sensor sent. Samples further apart than `gapMs` are not joined: a gap must look like a gap.
+ */
+const CURVES = {
+  ecg: { gapMs: 60, low: -0.5, high: 1.5, minSpan: 0, millivolts: true },
+  pleth: { gapMs: 200, low: Infinity, high: -Infinity, minSpan: 20, millivolts: false },
+};
 /** The trace runs slightly behind so that batches arrive before they are due on screen. */
 const DELAY_MS = CLOUD ? 400 : 150;
 /** How far the trace keeps scrolling while no new batch arrives. */
 const COAST_MS = CLOUD ? 1000 : 500;
 
-export function Waveform({ store, label }: { store: WaveStore; label: string }) {
+export function Waveform({ store, label, curve }: { store: WaveStore; label: string; curve: keyof typeof CURVES }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = ref.current!;
     const context = canvas.getContext("2d")!;
+    const shape = CURVES[curve];
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
     let timer = 0;
@@ -41,15 +48,20 @@ export function Waveform({ store, label }: { store: WaveStore; label: string }) 
       }
       context.stroke();
 
-      let low = -0.5;
-      let high = 1.5;
+      let { low, high } = shape;
       for (const [, v] of store.samples) {
         if (v === null) continue;
         low = Math.min(low, v);
         high = Math.max(high, v);
       }
+      if (low > high) low = high = 0;
+      if (high - low < shape.minSpan) {
+        const middle = (high + low) / 2;
+        low = middle - shape.minSpan / 2;
+        high = middle + shape.minSpan / 2;
+      }
       const scale = (height - 12) / (high - low);
-      if (store.samples.length) {
+      if (shape.millivolts && store.samples.length) {
         // A 1 mV bar: the vertical scale follows the data, so its size has to be on screen.
         context.strokeStyle = style.color;
         context.fillStyle = style.color;
@@ -77,7 +89,7 @@ export function Waveform({ store, label }: { store: WaveStore; label: string }) 
         }
         const x = width * (1 - (end - t) / WINDOW_MS);
         const y = height - 6 - ((v - low) / (high - low)) * (height - 12);
-        if (last === null || t - last > GAP_MS) context.moveTo(x, y);
+        if (last === null || t - last > shape.gapMs) context.moveTo(x, y);
         else context.lineTo(x, y);
         last = t;
       }
@@ -101,7 +113,7 @@ export function Waveform({ store, label }: { store: WaveStore; label: string }) 
       cancelAnimationFrame(frame);
       window.clearInterval(timer);
     };
-  }, [store]);
+  }, [store, curve]);
 
   return <canvas ref={ref} className="waveform" role="img" aria-label={label} />;
 }

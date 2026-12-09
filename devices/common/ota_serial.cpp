@@ -1,8 +1,9 @@
-// Signed firmware update over USB serial, sent by the gateway (scripts/ota/ota_push.py).
+// Signed firmware update over USB serial, sent by the gateway (scripts/ota/ota_push.py). Shared by the
+// serial boards; each one names itself with OTA_PRODUCT in its include/version.h.
 //
 // Gateway to board, one line each:
-//   MDOTA?                    -> MDOTA HELLO ttgo-spo2 <version> <confirmed|pending>
-//   MDOTA1 ttgo-spo2 <version> <size> <sha256 hex> <signature base64>
+//   MDOTA?                    -> MDOTA HELLO <product> <version> <confirmed|pending>
+//   MDOTA1 <product> <version> <size> <sha256 hex> <signature base64>
 //                             -> MDOTA READY, or MDOTA ERR <why>
 //     then the image in blocks of 1024 bytes, each answered with MDOTA ACK <bytes so far>
 //                             -> MDOTA OK and restart, or MDOTA ERR <why>
@@ -29,7 +30,7 @@ extern "C" bool verifyRollbackLater() { return true; }
 
 namespace {
 
-constexpr char PRODUCT[] = "ttgo-spo2";
+constexpr char PRODUCT[] = OTA_PRODUCT;
 constexpr size_t BLOCK = 1024;
 constexpr uint32_t BLOCK_TIMEOUT_MS = 5000;
 constexpr uint32_t CONFIRM_LIMIT_MS = 90000;
@@ -148,7 +149,7 @@ void confirm(unsigned long version, bool sensorOk) {
   Serial.printf("MDOTA CONFIRMED %d\n", FW_VERSION);
 }
 
-void command(const char *line, bool sensorOk, void (*progress)(int)) {
+void command(const char *line, bool sensorOk, void (*progress)(int), void (*other)(const char *)) {
   unsigned long version = 0;
   if (!strcmp(line, "MDOTA?"))
     Serial.printf("MDOTA HELLO %s %d %s\n", PRODUCT, FW_VERSION, unconfirmed ? "pending" : "confirmed");
@@ -156,13 +157,15 @@ void command(const char *line, bool sensorOk, void (*progress)(int)) {
     confirm(version, sensorOk);
   else if (!strncmp(line, "MDOTA1 ", 7))
     install(line, progress);
+  else if (other)
+    other(line);
 }
 
 }  // namespace
 
 bool otaPending() { return unconfirmed; }
 
-void otaSerialLoop(bool sensorOk, void (*progress)(int)) {
+void otaSerialLoop(bool sensorOk, void (*progress)(int), void (*other)(const char *)) {
   static bool checked = false;
   if (!checked) {
     checked = true;
@@ -176,7 +179,7 @@ void otaSerialLoop(bool sensorOk, void (*progress)(int)) {
     if (c == '\n') {
       line[used] = '\0';
       used = 0;
-      command(line, sensorOk, progress);
+      command(line, sensorOk, progress, other);
     } else if (used + 1 >= sizeof line) {
       used = 0;
     } else if (c != '\r') {

@@ -2,9 +2,10 @@
 
 #include <string.h>
 
-#define WAVE_RING 2048u                 /* about 8 s at 250 samples/s */
-#define WAVE_BACKLOG 1500u              /* what a new reader receives first */
+#define WAVE_RING 4096u                 /* ECG 250/s and pulse 50/s share it: about 13 s */
+#define WAVE_BACKLOG 2048u              /* what a new reader receives first */
 #define DEFAULT_STALE_MS 2000u
+#define STATE_LIMIT_NS 3000000000ull    /* an adapter reports every second */
 
 static uint64_t instance_id;
 static md_live_device_t device[MD_LIVE_DEVICES];
@@ -14,6 +15,9 @@ static md_live_signal_t latest[MD_LIVE_SIGNALS];
 static unsigned nsignals;
 static md_live_wave_t wave[WAVE_RING];
 static uint64_t wave_head;
+static md_live_state_t state[MD_LIVE_DEVICES];
+static uint64_t state_ns[MD_LIVE_DEVICES];
+static unsigned nstates;
 
 void hub_init(uint64_t instance)
 {
@@ -41,13 +45,27 @@ void hub_hello(const md_hello_t *h)
     device_stale_ms[i] = h->stale_ms ? h->stale_ms : DEFAULT_STALE_MS;
 }
 
+void hub_state(const md_live_state_t *s, uint64_t now_ns)
+{
+    unsigned i = 0;
+    while (i < nstates && state[i].device_id != s->device_id) i++;
+    if (i == nstates) {
+        if (nstates == MD_LIVE_DEVICES) return;
+        nstates++;
+    }
+    state[i] = *s;
+    state[i].name[sizeof state[i].name - 1] = '\0';
+    state_ns[i] = now_ns;
+}
+
 void hub_measurement(const md_measurement_t *m)
 {
-    if (m->signal == MD_SIGNAL_ECG_WAVEFORM) {
+    if (m->signal == MD_SIGNAL_ECG_WAVEFORM || m->signal == MD_SIGNAL_PLETH_WAVEFORM) {
         md_live_wave_t *w = &wave[wave_head++ % WAVE_RING];
         w->timestamp_ns = m->timestamp_ns;
         w->value = (float)m->value;
         w->quality = (uint32_t)m->quality;
+        w->signal = (uint32_t)m->signal;
     }
     md_live_signal_t *s = NULL;
     for (unsigned i = 0; i < nsignals; i++)
@@ -97,6 +115,12 @@ void hub_snapshot(const md_live_query_t *q, uint64_t now_ns, md_live_reply_t *r)
     r->now_ns = now_ns;
     r->ndevices = ndevices;
     memcpy(r->device, device, ndevices * sizeof device[0]);
+    r->nstates = nstates;
+    for (unsigned i = 0; i < nstates; i++) {
+        r->state[i] = state[i];
+        /* A dead adapter's last word must not stand. */
+        if (now_ns > state_ns[i] && now_ns - state_ns[i] > STATE_LIMIT_NS) r->state[i].state = MD_STATE_UNKNOWN;
+    }
     r->nsignals = nsignals;
     memcpy(r->signal, latest, nsignals * sizeof latest[0]);
     for (unsigned i = 0; i < nsignals; i++) {

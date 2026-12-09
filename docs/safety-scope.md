@@ -14,6 +14,9 @@ cleared, certified or validated for clinical use in any jurisdiction.
 - Timestamps, records and displays those measurements.
 - Detects when a stream stops arriving or a process stops responding, and says so.
 
+- Shows the raw output of the movement model that runs on the wearable
+  ([review](decisions/0011-exercise-recognition-on-the-wearable.md)): movement only, not an assessment.
+
 ## What MedDesk does not do
 
 - It does not diagnose, interpret waveforms, or recommend treatment.

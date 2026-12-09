@@ -4,6 +4,9 @@ Targets are **engineering targets for the prototype**, not medically validated r
 refers to the product, produced by [tests/benchmarks/product_bench.py](../tests/benchmarks/product_bench.py)
 on 2026-12-03.
 
+Blood pressure appears below because it was part of the product when these were measured. It was removed
+later ([decision 0010](decisions/0010-instrument-states.md)).
+
 **Conditions.** Raspberry Pi 5 8 GB, official power supply and fan, QNX 8.0 (Quick Start image 2026-09-02,
 kernel 2026-06-05), microSD. Simulated instruments on a computer wired to the local network, sending to
 the Pi over Wi-Fi. Services installed with [`scripts/install.sh`](../scripts/install.sh) and priorities

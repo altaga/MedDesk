@@ -26,6 +26,7 @@
 #define MD_MSG_FAULT 0x4D05u      /* request to the supervisor, replies with success or errno */
 #define MD_MSG_RECORD 0x4D06u     /* request to the recorder: start, stop or delete; success or errno */
 #define MD_MSG_RECORDINGS 0x4D07u /* request to the recorder, replies md_recordings_reply_t */
+#define MD_MSG_STATE 0x4D08u      /* published: acknowledged by the bus */
 
 typedef struct md_hello {
     uint32_t device_id;
@@ -50,11 +51,12 @@ typedef struct md_msg {
         md_live_query_t live;
         md_fault_t fault;
         md_record_cmd_t record;
+        md_live_state_t state;
     } u;
 } md_msg_t;
 
 typedef enum md_event_kind {
-    MD_EVT_MESSAGE,         /* HELLO or DATA, already acknowledged */
+    MD_EVT_MESSAGE,         /* HELLO, DATA or STATE, already acknowledged */
     MD_EVT_REQUEST,         /* any other type: the caller must reply or reject */
     MD_EVT_HEARTBEAT,
     MD_EVT_TIMEOUT,

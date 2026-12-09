@@ -15,13 +15,10 @@ one acquisition path does not stop the others.
 **Status:** early prototype. Adapters, bus, supervisor, recorder, gateway and dashboard run on QNX with
 simulated instruments. See the [safety scope and limitations](docs/safety-scope.md).
 
-![MedDesk Live with one simulated instrument silent: the ECG is marked unavailable and its heart rate removed while SpO₂ and blood pressure keep receiving](docs/images/dashboard-one-stream-down.png)
-
-*The dashboard on the Raspberry Pi with simulated instruments, after the ECG instrument went silent.*
-
 ## Scope of the prototype
 
-- Three instrument streams: ECG (waveform and heart rate), SpO₂ and non-invasive blood pressure.
+- Three instruments: ECG (waveform and heart rate), SpO₂ (value and pulse curve) and a wireless accelerometer.
+- Each instrument reports one of: no device, no sensor, standby, bad signal, OK; the ECG also no cable.
 - Native QNX services: process isolation, message passing, priority-aware scheduling, supervision and restart.
 - Unified live dashboard and a local recorder that works offline.
 - Instruments are simulated for development and demos (see [simulators/](simulators/)).

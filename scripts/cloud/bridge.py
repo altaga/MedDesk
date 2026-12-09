@@ -28,7 +28,10 @@ MAX_VIEWERS = 3         # the gateway serves four live views; one stays free for
 MAX_SDP = 8000
 MAX_SECONDS = 8 * 3600
 MAX_SAMPLES = 2000
-SIGNALS = ("ecg_waveform", "heart_rate", "spo2", "nibp_systolic", "nibp_diastolic", "accel_x", "accel_y", "accel_z")
+SIGNALS = ("ecg_waveform", "heart_rate", "spo2", "accel_x", "accel_y", "accel_z",
+           "pleth_waveform", "model_baseline", "model_bicep_curl",
+           "model_elbow_flexion", "model_lateral_raise")
+CONDITIONS = ("unknown", "no_device", "no_sensor", "standby", "bad_signal", "ok", "no_cable")
 
 
 def log(message: str) -> None:
@@ -84,6 +87,10 @@ def recordings(l):
                        "bytes": number(r["bytes"]), "active": flag(r["active"])} for r in l["items"][:64]]}
 
 
+def curve(c):
+    return {"reset": flag(c["reset"]), "samples": [[number(t), number_or_null(v)] for t, v in c["samples"][-MAX_SAMPLES:]]}
+
+
 def clean(s):
     recorder, supervisor = s["recorder"], s["supervisor"]
     listed = {"recordings": recordings(s["recordings"])} if "recordings" in s else {}   # only when it changed
@@ -95,6 +102,8 @@ def clean(s):
                     if flag(recorder["up"]) else {"up": False},
         "devices": [{"id": number(d["id"]), "name": name(d["name"]), "simulated": flag(d["simulated"])}
                     for d in s["devices"][:16]],
+        "states": [{"device": number(d["device"]), "name": name(d["name"]), "state": one_of(d["state"], CONDITIONS)}
+                   for d in s["states"][:16]],
         "signals": [signal(g) for g in s["signals"][:32]],
         # The web page cannot command anything, whatever the gateway allows locally.
         "supervisor": {"up": True, "fault_injection": False, "load_remaining_ms": 0}
@@ -102,8 +111,8 @@ def clean(s):
         "services": [{"name": name(p["name"]), "state": one_of(p["state"], ("healthy", "starting", "down")),
                       "priority": number(p["priority"]), "restarts": number(p["restarts"]),
                       "last_recovery_ms": number_or_null(p["last_recovery_ms"])} for p in s["services"][:16]],
-        "ecg": {"reset": flag(s["ecg"]["reset"]),
-                "samples": [[number(t), number_or_null(v)] for t, v in s["ecg"]["samples"][-MAX_SAMPLES:]]},
+        "ecg": curve(s["ecg"]),
+        "pleth": curve(s["pleth"]),
     }
 
 

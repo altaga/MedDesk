@@ -12,7 +12,7 @@ import { Events, Processes } from "./components/System";
 import { useEvents } from "./useEvents";
 import { useHistory } from "./useHistory";
 import { useLive } from "./useLive";
-import { instrumentState, INSTRUMENTS } from "./instruments";
+import { conditionOf, INSTRUMENTS, isFault } from "./instruments";
 
 type Auth = { step: "checking" } | { step: "unreachable" } | { step: "out" } | { step: "in"; session: Session };
 
@@ -45,16 +45,16 @@ export function App() {
 }
 
 function Dashboard({ session, onSignedOut }: { session: Session; onSignedOut: () => void }) {
-  const { snapshot, link, wave, notice } = useLive(session, onSignedOut);
+  const { snapshot, link, waves, notice } = useLive(session, onSignedOut);
   const entries = useEvents(snapshot, link);
   const history = useHistory(snapshot);
   const [problem, setProblem] = useState("");
 
   // The tab title carries the state, for whoever is looking at another window.
-  const failing = snapshot ? INSTRUMENTS.filter((i) => instrumentState(snapshot, i) === "unavailable").length : 0;
+  const failing = snapshot ? INSTRUMENTS.filter((i) => isFault(conditionOf(snapshot, i))).length : 0;
   useEffect(() => {
     document.title = link === "lost" ? "Connection lost · MedDesk Live"
-      : failing ? `${failing} unavailable · MedDesk Live` : "MedDesk Live";
+      : failing ? `${failing} to check · MedDesk Live` : "MedDesk Live";
     return () => { document.title = "MedDesk Live"; };
   }, [link, failing]);
 
@@ -93,7 +93,7 @@ function Dashboard({ session, onSignedOut }: { session: Session; onSignedOut: ()
       <Overview snapshot={snapshot} link={link} />
       <main className="board" id="readings" tabIndex={-1}>
         <div className="column">
-          <Streams snapshot={snapshot} wave={wave} history={history} />
+          <Streams snapshot={snapshot} waves={waves} history={history} />
           <Processes snapshot={snapshot} />
         </div>
         <div className="column">

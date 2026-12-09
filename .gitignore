@@ -40,3 +40,6 @@ secrets.h
 .env.*
 *.pem
 *.key
+
+# Edge Impulse export (its license does not allow redistributing it here): see devices/m5core2-accel/README.md
+devices/m5core2-accel/lib/Armic_inferencing/

@@ -6,7 +6,7 @@ C components that run on QNX (Raspberry Pi 5 or QEMU). Built with CMake from [CM
 | --- | --- |
 | [common/](common/) | Shared measurement and recording contracts (header-only) |
 | [bus/](bus/) | QNX native IPC wrapper: publish, request/reply, heartbeats, sender identity |
-| [adapters/](adapters/) | One process per instrument: [ecg](adapters/ecg/), [spo2](adapters/spo2/), [bp](adapters/bp/) |
+| [adapters/](adapters/) | One process per instrument: [ecg](adapters/ecg/), [spo2](adapters/spo2/), [accel](adapters/accel/) |
 | [supervisor/](supervisor/) | Starts, watches and restarts services; optional fault injection |
 | [recorder/](recorder/) | Offline recording and the latest state of every stream |
 | [gateway/](gateway/) | Dashboard and API over HTTP on the loopback interface |

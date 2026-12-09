@@ -77,6 +77,24 @@ int main(void)
     check(reply.nwave > 0 && reply.wave[reply.nwave - 1].quality == MD_QUALITY_UNAVAILABLE,
           "the ECG trace ends in a gap");
 
+    /* Both curves reach the live view, each sample saying which one it belongs to. */
+    static md_live_reply_t curves;
+    md_live_query_t from_start = { 0, 0 };
+    hub_hello(&(md_hello_t){ .device_id = 3, .stale_ms = 1000 });
+    sample(3, MD_SIGNAL_PLETH_WAVEFORM, MD_QUALITY_GOOD, T0 + 80000 * MS);
+    hub_snapshot(&from_start, T0 + 80000 * MS, &curves);
+    check(curves.nwave > 1 && curves.wave[curves.nwave - 1].signal == MD_SIGNAL_PLETH_WAVEFORM
+          && curves.wave[0].signal == MD_SIGNAL_ECG_WAVEFORM, "ECG and pulse samples stay apart");
+
+    /* A reported condition stands only while the adapter keeps reporting. */
+    static md_live_reply_t conditions;
+    md_live_state_t said = { .device_id = 1, .state = MD_STATE_STANDBY, .name = "ecg" };
+    hub_state(&said, T0 + 90000 * MS);
+    hub_snapshot(&from_start, T0 + 92000 * MS, &conditions);
+    check(conditions.nstates == 1 && conditions.state[0].state == MD_STATE_STANDBY, "a recent condition is passed on");
+    hub_snapshot(&from_start, T0 + 94000 * MS, &conditions);
+    check(conditions.state[0].state == MD_STATE_UNKNOWN, "an old condition is not");
+
     printf("%d failure(s)\n", failures);
     return failures != 0;
 }

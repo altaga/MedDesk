@@ -33,9 +33,9 @@ or the terminal that printed it on camera.**
 | # | Time | Picture | Action | Narration |
 | --- | --- | --- | --- | --- |
 | 0 | first 5 s, before the clock starts | Full-screen card | none | Show and read: "Hackathon prototype. Proof of concept only. Not certified or approved by any medical or regulatory agency. Not for clinical use." |
-| 1 | 0:00–0:15 | Dashboard, three live streams | none | "What happens when one medical device fails? Should the entire system fail with it?" |
+| 1 | 0:00–0:15 | Dashboard, three live instruments | none | "What happens when one medical device fails? Should the entire system fail with it?" |
 | 2 | 0:15–0:40 | Pi and dashboard | point at the summary line, "Source: simulator" and the processes panel | "MedDesk is a research gateway on QNX and a Raspberry Pi 5. Three simulated instruments, one isolated process for each." |
-| 3 | 0:40–1:05 | Dashboard | **Kill** the ECG adapter, then point at its restart count and recovery time | "I kill the ECG process. The supervisor restarts it. SpO₂ and blood pressure never stop. ECG samples sent while it is down are lost, and the gap is visible in the recording." |
+| 3 | 0:40–1:05 | Dashboard | **Kill** the ECG adapter, then point at its restart count and recovery time | "I kill the ECG process. The supervisor restarts it. SpO₂ and motion never stop. ECG samples sent while it is down are lost, and the gap is visible in the recording." |
 | 4 | 1:05–1:25 | Dashboard | **Freeze** the SpO₂ adapter | "A hung process is worse than a dead one. Its value is removed, not frozen on screen, and the supervisor replaces it." |
 | 5 | 1:25–1:45 | Dashboard and simulator terminal | restart the simulator with `--ecg-pause 10 25` beforehand, so the ECG goes silent on cue | "Now the instrument itself goes quiet. Within two seconds the number disappears and the stream says unavailable." |
 | 6 | 1:45–2:20 | Terminal on the target | run the [priority inheritance example](../codelab/priority-inheritance/) | "Why QNX. A low-priority server, a busy load in between, an urgent client. With QNX native messages the server inherits the client's priority. Over a socket, the same request waits until the load ends." |

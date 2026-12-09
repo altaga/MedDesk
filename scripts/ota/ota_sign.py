@@ -3,7 +3,7 @@
     python scripts/ota/ota_sign.py keygen          creates the signing key (once) and writes the public key headers
     python scripts/ota/ota_sign.py pack <product>  after `pio run`: writes the signed .mdota package
 
-Products: m5core2-accel, ttgo-spo2.
+Products: m5core2-accel, ttgo-spo2, ttgo-ecg.
 
 The private key is stored outside the repository (~/.meddesk/ota_private.pem). Whoever has it can
 install firmware on the device; it never goes to the gateway.
@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PRODUCTS = {
     "m5core2-accel": (ROOT / "devices" / "m5core2-accel", "m5stack-core2"),
     "ttgo-spo2": (ROOT / "devices", "ttgo-lora32-v1"),
+    "ttgo-ecg": (ROOT / "devices" / "ttgo-ecg", "ttgo-lora32-v1"),
 }
 PRIVATE_KEY = Path(os.environ.get("MEDDESK_OTA_KEY", Path.home() / ".meddesk" / "ota_private.pem"))
 

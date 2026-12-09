@@ -5,6 +5,7 @@
 The package says which device it is for:
   m5core2-accel   over Wi-Fi; target is an IP address, `auto` takes the instrument connected over MQTT
   ttgo-spo2       over USB serial; target is /dev/serusbN, `auto` takes the port its adapter is reading
+  ttgo-ecg        the same
 
 A board on serial keeps a new version only after this tool confirms it, which it does once the board
 sends measurements again. --no-confirm skips that, so the board restores the previous version by itself.
@@ -24,7 +25,7 @@ import time
 OTA_PORT = 3300
 MQTT_PORT = 1883
 # product -> (name of its adapter, start of the measurement lines it sends)
-SERIAL_PRODUCTS = {"ttgo-spo2": ("spo2", b"SpO2=")}
+SERIAL_PRODUCTS = {"ttgo-spo2": ("spo2", b"SpO2="), "ttgo-ecg": ("ecg", b"ecg=ok")}
 BLOCK = 1024
 
 

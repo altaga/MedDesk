@@ -27,10 +27,19 @@ typedef struct md_live_signal {
     uint64_t timestamp_ns;
 } md_live_signal_t;
 
+/* Published by each adapter about once a second, and passed on to readers. */
+typedef struct md_live_state {
+    uint32_t device_id;
+    uint32_t state;                 /* md_state_t */
+    char name[16];                  /* the adapter's service name */
+} md_live_state_t;
+
 typedef struct md_live_wave {
     uint64_t timestamp_ns;
     float value;
     uint32_t quality;
+    uint32_t signal;                /* md_signal_t: which curve */
+    uint32_t reserved;
 } md_live_wave_t;
 
 typedef struct md_live_reply {
@@ -44,7 +53,8 @@ typedef struct md_live_reply {
     uint32_t recording;             /* 1 while measurements are being stored */
     uint32_t reserved;
     uint64_t recordings_version;    /* changes when the list of recordings does */
-    uint32_t ndevices, nsignals, nwave;
+    uint32_t ndevices, nsignals, nwave, nstates;
+    md_live_state_t state[MD_LIVE_DEVICES];
     md_live_device_t device[MD_LIVE_DEVICES];
     md_live_signal_t signal[MD_LIVE_SIGNALS];
     md_live_wave_t wave[MD_LIVE_WAVE];

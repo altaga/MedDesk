@@ -55,6 +55,7 @@ static size_t msg_size(const md_msg_t *msg)
     if (msg->type == MD_MSG_FAULT) return head + sizeof msg->u.fault;
     if (msg->type == MD_MSG_RECORD) return head + sizeof msg->u.record;
     if (msg->type == MD_MSG_RECORDINGS) return head;
+    if (msg->type == MD_MSG_STATE) return head + sizeof msg->u.state;
     if (msg->type == MD_MSG_DATA && msg->count >= 1 && msg->count <= MD_BATCH_MAX)
         return head + (size_t)msg->count * sizeof msg->u.m[0];
     return 0;
@@ -122,7 +123,7 @@ md_event_kind_t md_bus_next(md_bus_server_t *server, md_event_t *ev, int timeout
         identify(ev, info.scoid);
         memset(&ev->msg, 0, sizeof ev->msg);
         memcpy(&ev->msg, &in.msg, need);
-        if (ev->msg.type == MD_MSG_HELLO || ev->msg.type == MD_MSG_DATA) {
+        if (ev->msg.type == MD_MSG_HELLO || ev->msg.type == MD_MSG_DATA || ev->msg.type == MD_MSG_STATE) {
             /* Only processes of our own user may publish. */
             if (ev->sender_uid != geteuid()) {
                 MsgError(rcvid, EPERM);

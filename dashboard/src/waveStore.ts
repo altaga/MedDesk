@@ -1,4 +1,6 @@
-/** Recent ECG samples, kept outside React state so 250 samples/s never re-render the page. */
+/** Recent curve samples, kept outside React state so 300 samples/s never re-render the page. */
+
+import type { Curve } from "./api";
 
 export const WINDOW_MS = 6000;
 
@@ -14,7 +16,37 @@ export function createWaveStore(): WaveStore {
   return { samples: [], serverNow: 0, receivedAt: 0 };
 }
 
-export function pushSamples(store: WaveStore, serverNow: number, reset: boolean, samples: Sample[]) {
+export interface Waves { ecg: WaveStore; pleth: WaveStore }
+
+export const createWaves = (): Waves => ({ ecg: createWaveStore(), pleth: createWaveStore() });
+
+export function clearWaves(waves: Waves) {
+  waves.ecg.samples = [];
+  waves.pleth.samples = [];
+}
+
+export function pushWaves(waves: Waves, message: { now_ms: number; ecg: Curve; pleth: Curve }) {
+  pushSamples(waves.ecg, message.now_ms, message.ecg.reset, message.ecg.samples);
+  if (message.pleth.reset) waves.pleth.samples = [];
+  pushSamples(waves.pleth, message.now_ms, false, evenly(waves.pleth.samples.at(-1)?.[0], message.pleth.samples));
+}
+
+const PLETH_STEP_MS = 20;
+
+/**
+ * The oximeter samples at a fixed 50 a second, but its lines reach the gateway in bursts, and are timed on
+ * arrival. They are drawn evenly spaced, following the arrival times slowly; a real pause stays a gap.
+ * Only the drawing: recordings keep the arrival times.
+ */
+function evenly(last: number | undefined, samples: Sample[]): Sample[] {
+  return samples.map(([t, v]) => {
+    const due = last === undefined ? t : last + PLETH_STEP_MS;
+    last = Math.abs(t - due) < 200 ? due + 0.05 * (t - due) : t;
+    return [last, v];
+  });
+}
+
+function pushSamples(store: WaveStore, serverNow: number, reset: boolean, samples: Sample[]) {
   if (reset) store.samples = [];
   for (const sample of samples) store.samples.push(sample);
   store.serverNow = serverNow;

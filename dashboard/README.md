@@ -5,7 +5,7 @@
 
 # Dashboard
 
-Live view of the three streams, the processes, the local recording and (for operators, when enabled)
+Live view of the three instruments, the processes, the local recording and (for operators, when enabled)
 fault injection. React and TypeScript; it reads data only from the gateway API and holds no token in
 browser storage.
 
@@ -20,8 +20,8 @@ The same app is also published on the web as a read-only view that connects to t
 
 Behaviour that matters:
 
-- One summary line says which streams are receiving and which are not, so it is visible at a glance
-  whether one failure took the others with it.
+- Each instrument shows one state: No device, No sensor, Standby, Bad signal or OK (the ECG also No cable). One summary line
+  names every instrument that is not OK, so it is visible at a glance whether one failure took the others.
 - A stream that is not current shows no number and says so, with a shape and words, not colour alone,
   and counts how long it has been that way.
 - Each stream shows the state, restarts and last recovery time of the adapter process that owns it.

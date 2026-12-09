@@ -9,6 +9,8 @@
 void hub_init(uint64_t instance);
 void hub_hello(const md_hello_t *h);
 void hub_measurement(const md_measurement_t *m);
+/* Latest condition an adapter reported, with the time it arrived. */
+void hub_state(const md_live_state_t *s, uint64_t now_ns);
 /*
  * Finds the streams that have been silent for longer than their instrument's limit plus grace_ns and
  * are not marked unavailable yet: their adapter died or hung and cannot say so itself. Marks them,

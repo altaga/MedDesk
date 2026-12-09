@@ -73,11 +73,6 @@ class Export(unittest.TestCase):
             _, observations, _ = self.export(clock() + device(flag) + sample(0, 3, 97.0))
             self.assertEqual(expected, "meta" in observations[0])
 
-    def test_pressure_is_one_panel_with_two_components(self):
-        _, observations, _ = self.export(clock() + device() + sample(0, 4, 118) + sample(0, 5, 76))
-        self.assertEqual(1, len(observations))
-        self.assertEqual([118, 76], [c["valueQuantity"]["value"] for c in observations[0]["component"]])
-
     def test_waveform_splits_at_gaps(self):
         body = clock() + device() + b"".join(sample(i * 4_000_000, 1, i / 100) for i in range(5))
         body += b"".join(sample(SECOND + i * 4_000_000, 1, 0.0) for i in range(3))

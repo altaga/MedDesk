@@ -33,7 +33,7 @@ DEVICE = struct.Struct("<II16s")
 CLOCK = struct.Struct("<QQ")
 MAX_PAYLOAD = 64
 
-ECG, HEART_RATE, SPO2, SYSTOLIC, DIASTOLIC = 1, 2, 3, 4, 5
+ECG, HEART_RATE, SPO2 = 1, 2, 3
 UNAVAILABLE = 2
 WAVE_GAP_NS = 100_000_000
 WAVE_CHUNK_NS = 10_000_000_000
@@ -44,7 +44,6 @@ NUMERIC = {
     HEART_RATE: ("8867-4", "Heart rate", "beats/minute", "/min"),
     SPO2: ("59408-5", "Oxygen saturation in Arterial blood by Pulse oximetry", "%", "%"),
 }
-PRESSURE = {SYSTOLIC: ("8480-6", "Systolic blood pressure"), DIASTOLIC: ("8462-4", "Diastolic blood pressure")}
 
 
 class Damaged(Exception):
@@ -176,24 +175,6 @@ def numeric(export, measurements, interval_ns):
                            effectiveDateTime=instant(ts + export.offset), dataAbsentReason=ABSENT)
 
 
-def pressure(export, measurements):
-    readings = {}
-    for ts, device_id, signal, value, quality in measurements:
-        if signal in PRESSURE:
-            readings.setdefault((ts, device_id), {})[signal] = None if quality == UNAVAILABLE else value
-    for (ts, device_id), parts in sorted(readings.items()):
-        components = []
-        for signal, value in sorted(parts.items()):
-            component = {"code": coded(*PRESSURE[signal])}
-            if value is None:
-                component["dataAbsentReason"] = ABSENT
-            else:
-                component["valueQuantity"] = quantity(value, "mm[Hg]", "mm[Hg]")
-            components.append(component)
-        export.observation(("bp", device_id, ts), device_id, coded("85354-9", "Blood pressure panel with all children optional"),
-                           effectiveDateTime=instant(ts + export.offset), component=components)
-
-
 def waveform(export, measurements):
     segments = {}
     open_segment = {}
@@ -237,7 +218,6 @@ def export_bundle(paths, interval=1.0, include_waveform=True):
             continue
         export = Export(path.replace("\\", "/").rsplit("/", 1)[-1], devices, offset)
         numeric(export, measurements, max(1, int(interval * 1e9)))
-        pressure(export, measurements)
         if include_waveform:
             waveform(export, measurements)
         entries.extend(export.entries)

@@ -25,7 +25,7 @@ state it as a finding.
 
 ## What is built
 
-- ECG with heart rate, SpO₂ and non-invasive blood pressure, normalized to one timestamped format.
+- ECG with heart rate, SpO₂ with its pulse curve, and motion, normalized to one timestamped format.
 - Native QNX message passing between adapters, recorder and supervisor.
 - Detection and recovery of crashed, hung and silent sources.
 - Local recording with checksums, and an experimental FHIR R4 export (no errors in the HL7 validator on simulator data; not certified).

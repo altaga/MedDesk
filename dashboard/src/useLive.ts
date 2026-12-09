@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError, connectionAnswer, currentSession, requestConnection, type Session, type Snapshot } from "./api";
 import { CLOUD } from "./config";
-import { createWaveStore, pushSamples } from "./waveStore";
+import { clearWaves, createWaves, pushWaves } from "./waveStore";
 
 /** Silence after which nothing on screen may be presented as current. */
 const SILENCE_MS = 1500;
@@ -17,7 +17,7 @@ const keepingList = (next: Snapshot) => (last: Snapshot | null): Snapshot =>
 function useGatewayLive(_session: Session, onSignedOut: () => void) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [link, setLink] = useState<Link>("connecting");
-  const [wave] = useState(createWaveStore);
+  const [waves] = useState(createWaves);
   const signedOut = useRef(onSignedOut);
   signedOut.current = onSignedOut;
 
@@ -33,7 +33,7 @@ function useGatewayLive(_session: Session, onSignedOut: () => void) {
       window.clearTimeout(retry);
       setLink("lost");
       setSnapshot(null);
-      wave.samples = [];
+      clearWaves(waves);
       retry = window.setTimeout(async () => {
         try {
           await currentSession();
@@ -64,7 +64,7 @@ function useGatewayLive(_session: Session, onSignedOut: () => void) {
           return;
         }
         watch();
-        pushSamples(wave, next.now_ms, next.ecg.reset, next.ecg.samples);
+        pushWaves(waves, next);
         setSnapshot(keepingList(next));
         setLink("live");
       };
@@ -78,9 +78,9 @@ function useGatewayLive(_session: Session, onSignedOut: () => void) {
       window.clearTimeout(silence);
       window.clearTimeout(retry);
     };
-  }, [wave]);
+  }, [waves]);
 
-  return { snapshot, link, wave, notice: "" };
+  return { snapshot, link, waves, notice: "" };
 }
 
 /** Web view: a WebRTC data channel straight from the gateway. The web service only introduces the two. */
@@ -106,7 +106,7 @@ function useDirectLive(session: Session, onSignedOut: () => void) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [link, setLink] = useState<Link>("connecting");
   const [notice, setNotice] = useState("");
-  const [wave] = useState(createWaveStore);
+  const [waves] = useState(createWaves);
   const signedOut = useRef(onSignedOut);
   signedOut.current = onSignedOut;
 
@@ -132,7 +132,7 @@ function useDirectLive(session: Session, onSignedOut: () => void) {
       setLink("lost");
       setNotice(why);
       setSnapshot(null);
-      wave.samples = [];
+      clearWaves(waves);
       timer = window.setTimeout(() => {
         if (document.hidden) document.addEventListener("visibilitychange", resume);
         else void connect();
@@ -159,7 +159,7 @@ function useDirectLive(session: Session, onSignedOut: () => void) {
           window.clearTimeout(timer);
           timer = window.setTimeout(() => drop("The gateway stopped sending."), QUIET_MS);
           retry = RETRY_MIN_MS;
-          pushSamples(wave, next.now_ms, next.ecg.reset, next.ecg.samples);
+          pushWaves(waves, next);
           setSnapshot(keepingList(next));
           setLink("live");
           setNotice("");
@@ -198,9 +198,9 @@ function useDirectLive(session: Session, onSignedOut: () => void) {
       document.removeEventListener("visibilitychange", resume);
       peer?.close();
     };
-  }, [session, wave]);
+  }, [session, waves]);
 
-  return { snapshot, link, wave, notice };
+  return { snapshot, link, waves, notice };
 }
 
 export const useLive = CLOUD ? useDirectLive : useGatewayLive;

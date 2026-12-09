@@ -28,6 +28,8 @@
 #include "meddesk/mqtt.h"
 
 #define LINE_MAX_LEN 128
+#define HEARD_NS 4000000000ull          /* no recognised line for this long: no device */
+#define STATE_EVERY_NS 1000000000ull
 #define SECRET_MAX 64
 #define LOGIN_NS 3000000000ull          /* an MQTT client must authenticate within this */
 #define SILENT_NS 30000000000ull        /* an MQTT session without any packet is closed */
@@ -63,6 +65,8 @@ typedef struct state {
     int available, simulated, announced, announced_simulated;
     uint32_t stale_ms;
     uint64_t last_data_ns, last_beat_ns;
+    uint64_t heard_ns, state_ns;        /* last recognised line, last report of the condition */
+    md_state_t reported;
     unsigned long long published, dropped, rejected;
 } state_t;
 
@@ -88,7 +92,7 @@ static int publish(state_t *st, const md_msg_t *msg)
     }
     uint64_t before = md_now_ns();
     if (md_bus_send(st->recorder, msg) != 0) goto broken;
-    measure(md_now_ns() - before);
+    if (msg->type == MD_MSG_DATA) measure(md_now_ns() - before);
     return 0;
 broken:
     md_bus_close(st->recorder);
@@ -105,8 +109,9 @@ static int handle_line(state_t *st, const char *line)
         st->rejected++;
         return n;
     }
-    if (n == 0) return 0;
     uint64_t now = md_now_ns();
+    if (line[0]) st->heard_ns = now;
+    if (n == 0) return 0;
     for (int i = 0; i < n; i++) {
         msg.u.m[i].timestamp_ns = now;
         msg.u.m[i].device_id = st->device_id;
@@ -136,6 +141,21 @@ static void check_stale(state_t *st, uint64_t stale_ns)
     st->available = 0;
     fprintf(stderr, "%s: stream UNAVAILABLE (no data for %.0f ms)\n", st->def->name,
             (double)(now - st->last_data_ns) / 1e6);
+}
+
+/* Tells the recorder the condition of the instrument: at once when it changes, and once a second. */
+static void report_state(state_t *st, int linked)
+{
+    uint64_t now = md_now_ns();
+    int heard = linked && st->heard_ns && now - st->heard_ns < HEARD_NS;
+    md_state_t state = heard ? st->def->state() : MD_STATE_NO_DEVICE;
+    if (state == st->reported && now - st->state_ns < STATE_EVERY_NS) return;
+    md_msg_t msg = { .type = MD_MSG_STATE };
+    msg.u.state.device_id = st->device_id;
+    msg.u.state.state = (uint32_t)state;
+    snprintf(msg.u.state.name, sizeof msg.u.state.name, "%s", st->def->name);
+    st->state_ns = now;
+    if (publish(st, &msg) == 0) st->reported = state;
 }
 
 static void heartbeat(state_t *st)
@@ -311,6 +331,9 @@ static int open_serial(const char *path)
  * than SERIAL_UPDATE_MAX_S. The stream goes unavailable meanwhile.
  */
 #define SERIAL_SCAN_MAX 8
+#define SERIAL_RETRY_NS 1000000000ull        /* how often an adapter without a port looks for one */
+/* After letting a port go, stay away longer than that, or the adapter it belongs to never finds it free. */
+#define SERIAL_YIELD_NS 2500000000ull
 #define SERIAL_CLAIM_LINES 3                /* recognised lines needed to keep a port */
 #define SERIAL_PROBE_NS 5000000000ull       /* give up on a port that shows none in this time */
 #define SERIAL_PROBE_REJECTS 20             /* ... or that sends this many foreign lines first */
@@ -373,6 +396,8 @@ static void serial_release(state_t *st, serial_link_t *s, const char *why)
     unlink(s->lock);
     fprintf(stderr, "%s: serial %s released (%s)\n", st->def->name, s->path, why);
     s->claimed = 0;
+    st->heard_ns = 0;
+    s->retry_ns = md_now_ns() + SERIAL_YIELD_NS;
 }
 
 /* Opens the fixed port, or the next free candidate in auto mode. */
@@ -459,8 +484,9 @@ int md_adapter_run(const md_adapter_def_t *def, int argc, char **argv)
     int in = -1;
     serial_link_t sl = { .spec = serial_path, .fd = -1 };
     if (serial) {
-        sl.retry_ns = md_now_ns();
-        serial_try_open(&st, &sl, sl.retry_ns);
+        uint64_t start = md_now_ns();
+        sl.retry_ns = start + SERIAL_RETRY_NS;
+        serial_try_open(&st, &sl, start);
         if (sl.fd < 0)      /* not plugged in yet: keep running, the loop retries once a second */
             fprintf(stderr, "%s: no serial port for %s yet; retrying\n", def->name, serial_path);
     } else {
@@ -616,14 +642,16 @@ int md_adapter_run(const md_adapter_def_t *def, int argc, char **argv)
             used = 0;
             overflow = 0;
         }
-        /* No port (unplugged, reset, or none of ours yet): try again once a second. */
-        if (serial && sl.fd < 0 && now - sl.retry_ns >= 1000000000ull) {
-            sl.retry_ns = now;
+        /* No port (unplugged, reset, or none of ours yet): try again once a second. retry_ns is when. */
+        if (serial && sl.fd < 0 && now >= sl.retry_ns) {
+            sl.retry_ns = now + SERIAL_RETRY_NS;
             serial_try_open(&st, &sl, now);
         }
         if (links[0].fd >= 0 && now - links[0].seen_ns > SILENT_NS) drop(&links[0]);
         if (links[1].fd >= 0 && now - links[1].seen_ns > LOGIN_NS) drop(&links[1]);
         check_stale(&st, (uint64_t)stale_ms * 1000000ull);
+        report_state(&st, serial ? sl.fd >= 0 && sl.claimed
+                          : def->transport == MD_TRANSPORT_MQTT ? links[0].fd >= 0 : 1);
         heartbeat(&st);
     }
     if (serial) serial_release(&st, &sl, "stopping");

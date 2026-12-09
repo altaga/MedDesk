@@ -14,3 +14,6 @@ direction gets a new record that supersedes the old one.
 | 0006 | Firmware updates are signed on the build PC and delivered by the gateway | Proposed |
 | 0007 | Viewers on the web connect to the gateway by WebRTC | Proposed |
 | 0008 | The gateway records only when the operator asks | Proposed |
+| 0009 | The SpO₂ board sends its pulse curve | Proposed |
+| 0010 | Each instrument reports a state; blood pressure is removed | Proposed |
+| 0011 | The wearable runs a movement model on the device | Proposed |

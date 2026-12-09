@@ -74,13 +74,7 @@ def simulators():
 
 def motion_on(page):
     """The wireless motion sensor is optional for this test: expectations follow whether it is sending."""
-    return "Receiving" in panel(page, "Motion").locator("header").inner_text()
-
-
-def summary_text(off, on):
-    names = lambda items: items[0] if len(items) == 1 else (
-        f"{items[0]} and {items[1]}" if len(items) == 2 else ", ".join(items[:-1]) + f", and {items[-1]}")
-    return f"{names(off)} not receiving. {names(on)} still receiving."
+    return "OK" in panel(page, "Motion").locator("header").inner_text()
 
 
 def panel(page, title):
@@ -145,16 +139,15 @@ with sync_playwright() as p:
     step("session only in an HttpOnly cookie", storage)
 
     step("before any instrument: no data, no numbers",
-         lambda: expect(panel(page, "SpO₂")).to_contain_text(re.compile("No data|Unavailable")))
+         lambda: expect(panel(page, "SpO₂")).to_contain_text("No device"))
 
     sim = simulators()
 
-    def all_receiving():
-        for title in ("ECG", "SpO₂", "Blood pressure"):
-            expect(panel(page, title).locator("header")).to_contain_text("Receiving", timeout=20000)
+    def all_ok():
+        for title in ("ECG", "SpO₂"):
+            expect(panel(page, title).locator("header")).to_contain_text("OK", timeout=20000)
         expect(panel(page, "SpO₂").locator(".number")).to_have_text(re.compile(r"^\d+$"))
-        expect(panel(page, "Blood pressure").locator(".number")).to_have_text(re.compile(r"^\d+/\d+$"))
-    step("three streams receiving", all_receiving)
+    step("ECG and SpO2 are OK", all_ok)
 
     def recording():
         recordings = panel(page, "Recordings")
@@ -182,10 +175,9 @@ with sync_playwright() as p:
     step("accessibility: live view", lambda: accessibility(page, "live"))
 
     def summary():
-        expect(page.locator(".headline")).to_have_text("All streams are receiving" if motion_on(page)
-            else summary_text(["Motion"], ["ECG", "SpO₂", "Blood pressure"]))
-        expect(page.get_by_role("img", name=re.compile("^Oxygen saturation over the last 2 minutes"))).to_be_visible()
-    step("summary line and trends reflect the live streams", summary)
+        expect(page.locator(".headline")).to_contain_text(re.compile("OK"))
+        expect(page.get_by_role("img", name=re.compile("^Pulse waveform"))).to_be_visible()
+    step("summary line and trends reflect the live instruments", summary)
 
     def keyboard():
         page.reload()
@@ -200,16 +192,16 @@ with sync_playwright() as p:
             reached.append(page.evaluate("() => (document.activeElement.textContent || '').trim()"))
             outline = page.evaluate("() => getComputedStyle(document.activeElement).outlineStyle")
             assert outline != "none", f"no focus ring on {reached[-1]!r}"
-        for name in ("Sign out", "Kill the ECG adapter", "Freeze the Blood pressure adapter", "Load every CPU core for 20 s"):
+        for name in ("Sign out", "Kill the ECG adapter", "Freeze the SpO₂ adapter", "Load every CPU core for 20 s"):
             assert name in reached, f"{name!r} not reachable with Tab: {reached}"
     step("keyboard reaches every control, with a visible focus ring", keyboard)
 
     def keyboard_fault():
-        button = page.get_by_role("button", name="Kill the Blood pressure adapter")
+        button = page.get_by_role("button", name="Kill the SpO₂ adapter")
         button.focus()
         page.keyboard.press("Enter")
-        expect(page.locator(".faults .message")).to_contain_text("Killed the Blood pressure adapter")
-        expect(events(page)).to_contain_text("Blood pressure adapter healthy again after", timeout=10000)
+        expect(page.locator(".faults .message")).to_contain_text("Killed the SpO₂ adapter")
+        expect(events(page)).to_contain_text("SpO₂ adapter healthy again after", timeout=10000)
         expect(button).to_be_focused()
     step("a fault triggered from the keyboard keeps focus on its button", keyboard_fault)
 
@@ -217,8 +209,8 @@ with sync_playwright() as p:
         page.get_by_role("button", name="Kill the ECG adapter").click()
         expect(events(page)).to_contain_text("ECG adapter healthy again after", timeout=10000)
         time.sleep(4)               # longer than the staleness limits: this is new data, not the last value
-        expect(panel(page, "ECG").locator("header")).to_contain_text("Receiving", timeout=10000)
-        expect(panel(page, "SpO₂").locator("header")).to_contain_text("Receiving")
+        expect(panel(page, "ECG").locator("header")).to_contain_text("OK", timeout=10000)
+        expect(panel(page, "SpO₂").locator("header")).to_contain_text("OK")
     step("killed ECG adapter comes back while SpO2 keeps receiving", kill_ecg)
 
     def freeze_spo2():
@@ -226,9 +218,9 @@ with sync_playwright() as p:
         # The supervisor notices the missing heartbeats, kills the hung process and starts a new one.
         expect(events(page)).to_contain_text("SpO₂ adapter stopped", timeout=8000)
         expect(events(page)).to_contain_text("SpO₂ adapter healthy again after", timeout=8000)
-        expect(panel(page, "ECG").locator("header")).to_contain_text("Receiving")
+        expect(panel(page, "ECG").locator("header")).to_contain_text("OK")
         time.sleep(5)
-        expect(panel(page, "SpO₂").locator("header")).to_contain_text("Receiving", timeout=15000)
+        expect(panel(page, "SpO₂").locator("header")).to_contain_text("OK", timeout=15000)
     step("hung SpO2 adapter is detected and replaced", freeze_spo2)
 
     def load():
@@ -236,12 +228,12 @@ with sync_playwright() as p:
         expect(page.get_by_role("button", name=re.compile("CPU load running"))).to_be_visible(timeout=3000)
         for _ in range(8):
             time.sleep(1)
-            for title in ("ECG", "SpO₂", "Blood pressure"):
-                expect(panel(page, title).locator("header")).to_contain_text("Receiving", timeout=500)
+            for title in ("ECG", "SpO₂"):
+                expect(panel(page, title).locator("header")).to_contain_text("OK", timeout=500)
             expect(page.get_by_text("Connected", exact=True)).to_be_visible(timeout=500)
         page.get_by_role("button", name="Kill the ECG adapter").click()
         time.sleep(4)
-        expect(panel(page, "ECG").locator("header")).to_contain_text("Receiving", timeout=5000)
+        expect(panel(page, "ECG").locator("header")).to_contain_text("OK", timeout=5000)
         page.screenshot(path=str(shots / "under-load.png"), full_page=True)
     step("streams and dashboard stay live under CPU load, including a restart", load)
 
@@ -249,19 +241,16 @@ with sync_playwright() as p:
         sim.kill()
         sim.wait()
         for title in ("ECG", "SpO₂"):
-            expect(panel(page, title).locator("header")).to_contain_text("Unavailable", timeout=6000)
+            expect(panel(page, title).locator("header")).to_contain_text("No device", timeout=8000)
         expect(panel(page, "SpO₂").locator(".number")).to_have_text("—")
-        expect(panel(page, "ECG").locator(".veil")).to_have_text("ECG data unavailable")
+        expect(panel(page, "ECG").locator(".veil")).to_have_text("No device")
         expect(panel(page, "SpO₂").locator(".silent")).to_contain_text("No current data for")
         expect(panel(page, "SpO₂").locator("figcaption")).to_have_text("Last 2 min seen here")
-        expect(panel(page, "Blood pressure").locator("header")).to_contain_text("Unavailable", timeout=16000)
-        expect(panel(page, "Blood pressure").locator(".number")).to_have_text("—")
     step("silent instruments: marked unavailable and values removed", silence)
 
     def partial():
-        expect(page).to_have_title(re.compile(r"unavailable · MedDesk Live"))
-        expect(page.locator(".headline")).to_have_text(
-            summary_text(["ECG", "SpO₂", "Blood pressure"], ["Motion"]) if motion_on(page) else "No stream is receiving")
+        expect(page).to_have_title(re.compile(r"to check · MedDesk Live"))
+        expect(page.locator(".headline")).to_contain_text("ECG: no device")
     step("summary and tab title report the loss", partial)
 
     page.emulate_media(color_scheme="dark")
@@ -291,10 +280,9 @@ with sync_playwright() as p:
         sim = subprocess.Popen([sys.executable, "-m", "meddesk_sim", "--host", args.target_host, "--duration", "60",
                                 "--ecg-pause", "8", "40"], cwd=ROOT / "simulators", stdout=subprocess.DEVNULL)
         page.emulate_media(color_scheme="light")
-        expect(panel(page, "SpO₂").locator("header")).to_contain_text("Receiving", timeout=20000)
-        on = ["SpO₂", "Blood pressure"] + (["Motion"] if motion_on(page) else [])
-        off = ["ECG"] + ([] if "Motion" in on else ["Motion"])
-        expect(page.locator(".headline")).to_have_text(summary_text(off, on), timeout=20000)
+        expect(panel(page, "SpO₂").locator("header")).to_contain_text("OK", timeout=20000)
+        expect(page.locator(".headline")).not_to_contain_text("SpO₂:", timeout=20000)
+        expect(page.locator(".headline")).to_contain_text("ECG: no device", timeout=20000)
         time.sleep(3)
         page.screenshot(path=str(shots / "one-down.png"), full_page=True)
         accessibility(page, "one stream down")

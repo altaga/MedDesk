@@ -4,9 +4,9 @@ MedDesk is split into independent processes running on QNX (Raspberry Pi 5, or Q
 virtual runs). Each process has one job and communicates only through the message bus.
 
 ```
- ECG instrument ──TCP──┐
- SpO₂ instrument ──TCP──┼─► Adapter processes ─┐
- BP instrument ───UDP──┘                       │  Native QNX message bus
+ ECG board ───────USB──┐
+ SpO₂ board ──────USB──┼─► Adapter processes ─┐
+ Accelerometer ──Wi-Fi─┘                       │  Native QNX message bus
                                                ▼  (priority-aware IPC, timestamps)
                          Supervisor ◄── health pulses ──► Recorder (local, offline)
                                                │

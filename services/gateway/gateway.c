@@ -510,7 +510,7 @@ static void stream(int fd, const char *id)
             if (s) s->used_ns = md_now_ns();    /* an open monitor is in use; the lifetime still applies */
             pthread_mutex_unlock(&lock);
             if (!s) break;
-            size_t n = feed_json(json, FEED_JSON_MAX, &cursor, 1500, &listed);
+            size_t n = feed_json(json, FEED_JSON_MAX, &cursor, 2048, &listed);
             if (!n || send_all(fd, "data: ", 6) || send_all(fd, json, n) || send_all(fd, "\n\n", 2)) break;
         }
     }

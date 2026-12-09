@@ -1,6 +1,6 @@
-"""Development-only simulators for the three prototype instruments. Not a medical device.
+"""Development-only simulators for the ECG and SpO2 instruments. Not a medical device.
 
-Signals are synthetic. Every connection and datagram declares itself as simulated.
+Signals are synthetic. Every connection declares itself as simulated.
 
     python -m meddesk_sim --host <gateway address> --duration 60
 """
@@ -66,29 +66,10 @@ def tcp_stream(name, host, port, period, line, stop, pause):
         print(f"{name}: {failed} messages could not be sent (no connection)")
 
 
-def udp_stream(host, port, period, stop):
-    sent = failed = 0
-    last = None
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
-        for seq, _ in paced(period, stop):
-            systolic = 118 + random.gauss(0, 3)
-            diastolic = 76 + random.gauss(0, 2)
-            try:
-                sock.sendto(f"MDSIM1 BP simulated=1 {seq} {systolic:.0f} {diastolic:.0f}\n".encode(), (host, port))
-                sent += 1
-            except OSError as error:  # this computer's network refused it: say so and keep sending
-                failed += 1
-                last = error
-    print(f"bp: sent {sent} datagrams")
-    if failed:
-        print(f"bp: {failed} datagrams could not be sent: {last}")
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--host", required=True)
     parser.add_argument("--duration", type=float, default=60.0, help="seconds")
-    parser.add_argument("--bp-period", type=float, default=5.0, help="seconds between blood pressure readings")
     parser.add_argument("--ecg-pause", type=float, nargs=2, metavar=("FROM", "TO"),
                         help="silence the ECG instrument between these seconds")
     args = parser.parse_args()
@@ -103,7 +84,6 @@ def main() -> None:
             "spo2", args.host, 5002, 1.0,
             lambda s, t: f"SPO2 {s} {min(100.0, 97.2 + random.gauss(0, 0.4)):.1f}",
             stop, None)),
-        threading.Thread(target=udp_stream, args=(args.host, 5003, args.bp_period, stop)),
     ]
     for thread in threads:
         thread.start()

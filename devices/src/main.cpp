@@ -15,7 +15,7 @@
 // raw IR/RED, perfusion and R so you can judge whether the signal is sane.
 // When there is no valid signal the screen shows "--", never a made-up value.
 //
-// Firmware updates arrive signed over the same USB serial link (ota_serial.cpp).
+// Firmware updates arrive signed over the same USB serial link (../common/ota_serial.cpp).
 
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
@@ -23,6 +23,7 @@
 #include <Wire.h>
 #include <math.h>
 
+#include "oled_screen.h"
 #include "ota_serial.h"
 #include "version.h"
 
@@ -58,6 +59,9 @@ static bool oledReady = false;
 static bool sensorReady = false;
 
 // 3 s window at 100 samples/s, SpO2 refreshed every 1 s.
+// Mean IR below this: nobody on the sensor. Measured on this module (LEDs 24 mA): about 7480 empty,
+// 16000 to 16700 with a finger. Measure again if the module or the LED current changes.
+constexpr uint16_t FINGER_IR = 11000;
 constexpr uint16_t WINDOW = 300;
 constexpr uint16_t STEP = 100;
 static uint16_t irBuf[WINDOW];
@@ -75,6 +79,7 @@ struct Reading {
 static Reading last = {false, 0, 0, 0};
 static uint16_t lastIr = 0, lastRed = 0;
 static const char *status = "Pon el dedo";
+static uint8_t validRun = 0;  // readings in a row; the gateway trusts the 4th (services/adapters/spo2)
 
 // Live trace: 128 points (one per OLED column), 50 points/s -> ~2.5 s on screen.
 // The trace is the IR signal minus a slow running mean, so only the pulsatile
@@ -97,7 +102,7 @@ static void pushTrace(float v) {
 // Called for every sensor sample (100 per second).
 static void feedTrace(uint16_t ir) {
   float ac = 0;
-  if (ir < 5000) {
+  if (ir < FINGER_IR) {
     irMeanInit = false;  // no finger: draw a flat line
   } else {
     if (!irMeanInit) {
@@ -109,7 +114,11 @@ static void feedTrace(uint16_t ir) {
   }
   pairSum += ac;
   if (++pairCount == 2) {
-    pushTrace(pairSum / 2);
+    const float v = pairSum / 2;
+    pushTrace(v);
+    // The same curve for the gateway, 50 times a second and only while the reading is valid. It is sent
+    // with more absorption upwards, so that each heartbeat is a peak.
+    if (last.valid) Serial.printf("P=%.0f\n", INVERT_TRACE ? v : -v);
     pairSum = 0;
     pairCount = 0;
   }
@@ -182,7 +191,7 @@ static void compute() {
   acdc(redBuf, dcRed, acRed);
 
   last.valid = false;
-  if (dcIr < 5000) {
+  if (dcIr < FINGER_IR) {
     status = "Pon el dedo";
     return;
   }
@@ -207,63 +216,26 @@ static void compute() {
   status = "Midiendo";
 }
 
+// The same names the gateway and the web page use.
+static const char *stateName() {
+  if (!sensorReady) return "NO SENSOR";
+  if (last.valid) return validRun >= 4 ? "OK" : "STANDBY";
+  return !strcmp(status, "Pon el dedo") ? "STANDBY" : "BAD SIGNAL";
+}
+
 static void draw() {
   if (!oledReady) return;
-  oled.clearDisplay();
-  oled.setTextColor(SSD1306_WHITE);
-  oled.setTextWrap(false);
-
-  // Left: SpO2 value. Right: status and raw counts.
-  oled.setTextSize(3);
-  oled.setCursor(0, 0);
-  if (last.valid) {
-    oled.printf("%.0f%%", last.spo2);
-  } else {
-    oled.print(F("--"));
-  }
-  oled.setTextSize(1);
-  oled.setCursor(0, 23);
-  oled.printf("v%d%s", FW_VERSION, otaPending() ? "?" : "");
-  oled.setCursor(64, 0);
-  oled.print(status);
-  oled.setCursor(64, 9);
-  oled.printf("IR %u", lastIr);
-  oled.setCursor(64, 18);
-  oled.printf("RED %u", lastRed);
-
-  // Bottom: live trace, oldest point on the left.
-  constexpr int Y_TOP = 31, Y_BOTTOM = 63;
-  float mn = trace[0], mx = trace[0];
-  for (uint8_t i = 1; i < TRACE_LEN; i++) {
-    if (trace[i] < mn) mn = trace[i];
-    if (trace[i] > mx) mx = trace[i];
-  }
-  float span = mx - mn;
-  int prevY = (Y_TOP + Y_BOTTOM) / 2;
-  for (uint8_t i = 0; i < TRACE_LEN; i++) {
-    float v = trace[(traceHead + i) % TRACE_LEN];
-    int y = (span < TRACE_MIN_SPAN)
-                ? (Y_TOP + Y_BOTTOM) / 2
-                : Y_BOTTOM - (int)((v - mn) / span * (Y_BOTTOM - Y_TOP));
-    if (i > 0) oled.drawLine(i - 1, prevY, i, y, SSD1306_WHITE);
-    prevY = y;
-  }
-  oled.display();
+  // A number only once the gateway would show it too; a flat line while nobody is on the sensor.
+  const char *state = stateName();
+  const bool ok = !strcmp(state, "OK");
+  const bool empty = !strcmp(state, "NO SENSOR") || (!last.valid && !strcmp(status, "Pon el dedo"));
+  screenReading(oled, otaPending() ? "VERIFYING" : state, ok ? last.spo2 : 0, "SpO2", "%", empty ? nullptr : trace,
+                traceHead, TRACE_MIN_SPAN);
 }
 
 // Shown while an update is received. Measuring pauses.
 static void drawUpdate(int percent) {
-  if (!oledReady) return;
-  oled.clearDisplay();
-  oled.setTextColor(SSD1306_WHITE);
-  oled.setTextSize(1);
-  oled.setCursor(0, 8);
-  oled.print(F("Actualizando firmware"));
-  oled.drawRect(0, 28, 128, 12, SSD1306_WHITE);
-  oled.fillRect(2, 30, 124 * percent / 100, 8, SSD1306_WHITE);
-  oled.setCursor(0, 48);
-  oled.printf("%d%%", percent);
-  oled.display();
+  if (oledReady) screenUpdate(oled, percent);
 }
 
 void setup() {
@@ -282,6 +254,7 @@ void setup() {
   oledReady = Wire1.endTransmission() == 0;
   Serial.println(oledReady ? F("[oled] SSD1306 answered at 0x3C")
                            : F("[oled] no answer at 0x3C: check the display"));
+  if (oledReady) screenSplash(oled);
   draw();
 
   Wire.begin(PIN_SENSOR_SDA, PIN_SENSOR_SCL, 100000);
@@ -298,6 +271,11 @@ void loop() {
   otaSerialLoop(sensorReady && filled == WINDOW, drawUpdate);
 
   if (!sensorReady) {
+    static uint32_t lastSay = 0;
+    if (millis() - lastSay >= 1000) {      // the gateway tells "no sensor" from "no board" by this
+      lastSay = millis();
+      Serial.println(F("SpO2=-- IR=0 RED=0 [Sin sensor]"));
+    }
     if (millis() - lastRetry > 3000) {
       lastRetry = millis();
       sensorReady = initSensor();
@@ -329,6 +307,7 @@ void loop() {
     if (++sinceCalc >= STEP && filled == WINDOW) {
       sinceCalc = 0;
       compute();
+      validRun = !last.valid ? 0 : validRun < 4 ? validRun + 1 : 4;
       if (last.valid) {
         Serial.printf("SpO2=%.1f R=%.2f PI=%.2f%% IR=%u RED=%u [%s]\n", last.spo2,
                       last.ratio, last.perfusion, lastIr, lastRed, status);

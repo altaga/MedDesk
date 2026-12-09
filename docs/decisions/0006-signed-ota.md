@@ -38,4 +38,4 @@ board hangs from the gateway's USB.
   longer receive updates (over Wi-Fi); that one needs USB.
 - A SpO₂ board whose sensor does not respond cannot confirm a new version.
 - USB flashing is not restricted: secure boot is not enabled.
-- The ECG board does not support this yet.
+- The ECG board got the same serial update on 2026-12-08, with its own product name.

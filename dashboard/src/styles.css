@@ -124,7 +124,6 @@ body { background: var(--screen-frame); }
 }
 .monitor .row[data-param="ecg"] { --param: var(--param-ecg); }
 .monitor .row[data-param="spo2"] { --param: var(--param-spo2); }
-.monitor .row[data-param="nibp"] { --param: var(--param-nibp); }
 .monitor .row[data-param="motion"] { --param: var(--param-motion); }
 
 .row > header { grid-area: head; }
@@ -147,7 +146,6 @@ body { background: var(--screen-frame); }
 
 .reading { display: flex; align-items: baseline; min-block-size: 4.5rem; }
 .number { white-space: nowrap; font-size: 4.25rem; font-weight: 300; line-height: 1; letter-spacing: -0.03em; color: var(--param, var(--text)); }
-.row[data-param="nibp"] .number { font-size: 3.6rem; }
 .reading[data-empty="true"] .number { color: var(--text-muted); font-size: 2.4rem; }
 .row[data-state="unavailable"] .numeric { color: var(--text-muted); }
 .unit { color: var(--text-muted); }
@@ -161,7 +159,7 @@ body { background: var(--screen-frame); }
   border-block: 1px solid var(--border);   /* also the colour of the one-second grid lines */
 }
 /* An old trace is not current data: it fades behind the notice instead of looking live. */
-.row[data-state="unavailable"] .waveform, .row[data-state="no-data"] .waveform { opacity: 0.25; }
+.trace[data-current="false"] .waveform { opacity: 0.25; }
 .veil {
   position: absolute;
   inset: 0;
@@ -174,17 +172,18 @@ body { background: var(--screen-frame); }
 .trend svg { inline-size: 100%; block-size: 2.25rem; border-block-end: 1px solid var(--border); }
 .trend path { fill: none; stroke: var(--param, var(--accent)); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .visual .trend svg, .visual.trend svg { block-size: 5.5rem; border-block: 1px solid var(--border); }
-.magnitude .rest { stroke: var(--border-control); stroke-width: 1; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
-
-.axes { display: grid; gap: 0.35rem; margin: 0; padding-block-start: 0.25rem; }
-.axes > div { display: grid; grid-template-columns: 1rem 4.25rem minmax(0, 1fr); gap: var(--space); align-items: center; }
-.axes dt { color: var(--text-muted); font-size: 0.82rem; }
+.axes, .classes { display: grid; gap: 0.35rem; margin: 0; padding-block-start: 0.25rem; }
+.axes > div, .classes > div { display: grid; gap: var(--space); align-items: center; }
+.axes > div { grid-template-columns: 1rem 4.25rem minmax(0, 1fr); }
+.classes > div { grid-template-columns: 7rem minmax(0, 1fr) 3rem; }
+.axes dt, .classes dt { color: var(--text-muted); font-size: 0.82rem; }
 .axes dd { margin: 0; font-size: 1.35rem; font-weight: 400; }
-.axes svg { display: block; inline-size: 100%; block-size: 0.75rem; }
-.axes rect { fill: var(--param); }
-.axes line { stroke: var(--border-control); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.classes dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; }
+.axes svg, .classes svg { display: block; inline-size: 100%; block-size: 0.75rem; }
+.axes rect, .classes rect { fill: var(--param); }
+.axes line, .classes line { stroke: var(--border-control); stroke-width: 1; vector-effect: non-scaling-stroke; }
 
-.compact > .visual { align-content: end; }
+
 .row > .adapter { padding-block-start: 0; border-block-start: 0; }
 
 .adapter {
@@ -196,6 +195,7 @@ body { background: var(--screen-frame); }
   border-block-start: 1px solid var(--border);
 }
 .silent { color: var(--attention); font-size: 0.82rem; }
+.hint { flex-basis: 100%; font-size: 0.85rem; }
 
 /* ---------- Status marks ---------- */
 
@@ -294,4 +294,19 @@ button:active:not(:disabled, [aria-disabled="true"]) { background: color-mix(in 
   .monitor .row { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "visual" "numeric" "foot"; }
   .row > .numeric { padding-inline-start: 0; padding-block-start: var(--space); border-inline-start: 0; border-block-start: 1px solid var(--border); }
   .processes th, .processes td { padding-inline-end: 0.4rem; font-size: 0.8rem; overflow-wrap: break-word; }
+}
+/* A curve keeps its number beside it, as on a bedside monitor, down to phone widths. */
+@media (max-width: 40rem) and (min-width: 22rem) {
+  .monitor .row:is([data-param="ecg"], [data-param="spo2"]) {
+    grid-template-columns: minmax(0, 1fr) 7.5rem;
+    grid-template-areas: "head head" "visual numeric" "foot foot";
+    column-gap: var(--space);
+  }
+  .row:is([data-param="ecg"], [data-param="spo2"]) > .numeric {
+    padding-block-start: 0;
+    padding-inline-start: var(--space);
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--border);
+  }
+  .row:is([data-param="ecg"], [data-param="spo2"]) .number { font-size: 3.25rem; }
 }

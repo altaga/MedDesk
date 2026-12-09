@@ -23,7 +23,7 @@
 #include "catalog.h"
 #include "hub.h"
 
-#define RING 262144u            /* about 8 minutes of the three streams if the disk cannot be written */
+#define RING 262144u            /* about 8 minutes of every stream if the disk cannot be written */
 #define CHUNK 4096u
 #define FLUSH_MS 1000
 #define CLOCK_RECORD_NS 60000000000ull
@@ -388,6 +388,8 @@ int main(int argc, char **argv)
             remember(&it.u.d);
             push(&it);
             hub_hello(&ev.msg.u.hello);
+        } else if (k == MD_EVT_MESSAGE && ev.msg.type == MD_MSG_STATE) {
+            hub_state(&ev.msg.u.state, md_now_ns());     /* live only: not recorded */
         } else if (k == MD_EVT_MESSAGE) {
             for (unsigned i = 0; i < ev.msg.count; i++) take(&ev.msg.u.m[i]);
         } else if (k == MD_EVT_REQUEST) {

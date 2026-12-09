@@ -23,14 +23,6 @@ devices:
     simulated: true
     signals: [spo2]
 
-  - id: 3
-    name: bp
-    adapter: bp
-    transport: udp
-    address: 0.0.0.0:5003
-    simulated: true
-    signals: [nibp_systolic, nibp_diastolic]
-
 supervision:
   stale_after_ms: 2000     # matches the disconnection target in docs/benchmarks.md
   restart_timeout_ms: 3000

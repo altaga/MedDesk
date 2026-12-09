@@ -4,7 +4,7 @@ import { instrumentState, INSTRUMENTS, signalOf, type InstrumentId } from "./ins
 
 export const TREND_MS = 120_000;
 const STEP_MS = 1000;
-const TRENDED = ["heart_rate", "spo2"] as const;
+const TRENDED = ["heart_rate"] as const;
 
 export type Trended = (typeof TRENDED)[number];
 export interface Point { t: number; v: number | null }
@@ -17,7 +17,7 @@ export interface History {
 
 /** What this browser has seen since the page was opened. It is a view aid, not the recording. */
 export function useHistory(snapshot: Snapshot | null): History {
-  const [trends, setTrends] = useState<History["trends"]>({ heart_rate: [], spo2: [] });
+  const [trends, setTrends] = useState<History["trends"]>({ heart_rate: [] });
   const lastReceived = useRef<History["lastReceived"]>({});
 
   useEffect(() => {

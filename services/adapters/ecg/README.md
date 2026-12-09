@@ -3,7 +3,7 @@
 Reads the ECG 3 Click (MikroE, MAX30003) board over USB serial and publishes `MD_SIGNAL_ECG_WAVEFORM`
 and `MD_SIGNAL_HEART_RATE`.
 
-Firmware: `OneDrive/Documentos/PlatformIO/Projects/TTGO-LoRa32-V1` (TTGO LoRa32 V1 + MAX30003), 115200 baud.
+Firmware: [devices/ttgo-ecg](../../../devices/ttgo-ecg/) (TTGO LoRa32 V1 + MAX30003), 115200 baud.
 On the QNX Pi the board appears as `/dev/serusb1` through `devc-serusb` (the CP2102 bridge).
 
 ```
@@ -28,6 +28,20 @@ high or the ESP32 stays in reset. The adapter raises them when it opens the port
 | `ecg=not found` | chip did not answer | nothing; later samples are UNAVAILABLE |
 
 Anything else is rejected and counted. Values outside −10…10 mV or 30…240 bpm are rejected too.
+
+## State
+
+`leads=` and `bpm=` are the board's judgement of the signal (see
+[its firmware](../../../devices/ttgo-ecg/)), not the chip's lead-off detector.
+
+| Seen | State |
+| --- | --- |
+| no board recognised on a port, or no known line for 4 s | no device |
+| `ecg=not found` | no sensor |
+| `leads=nocable` | no cable |
+| `leads=off` | standby |
+| `leads=on` and `bpm=--` | bad signal |
+| `leads=on` and a heart rate | OK |
 
 ## Status
 

@@ -13,6 +13,7 @@
 
 #define POLL_NS 100000000L
 #define WAVE_RING 4096u
+#define WAVE_BATCH 3000u                /* most samples in one message: they always fit */
 #define RECORDING_FRESH_NS 3000000000ull
 
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
@@ -177,12 +178,28 @@ static const char *signal_name(uint32_t s)
     case MD_SIGNAL_ECG_WAVEFORM: return "ecg_waveform";
     case MD_SIGNAL_HEART_RATE: return "heart_rate";
     case MD_SIGNAL_SPO2: return "spo2";
-    case MD_SIGNAL_NIBP_SYSTOLIC: return "nibp_systolic";
-    case MD_SIGNAL_NIBP_DIASTOLIC: return "nibp_diastolic";
     case MD_SIGNAL_ACCEL_X: return "accel_x";
     case MD_SIGNAL_ACCEL_Y: return "accel_y";
     case MD_SIGNAL_ACCEL_Z: return "accel_z";
+    case MD_SIGNAL_PLETH_WAVEFORM: return "pleth_waveform";
+    case MD_SIGNAL_MODEL_BASELINE: return "model_baseline";
+    case MD_SIGNAL_MODEL_BICEP_CURL: return "model_bicep_curl";
+    case MD_SIGNAL_MODEL_ELBOW_FLEXION: return "model_elbow_flexion";
+    case MD_SIGNAL_MODEL_LATERAL_RAISE: return "model_lateral_raise";
     default: return NULL;
+    }
+}
+
+static const char *state_name(uint32_t s)
+{
+    switch (s) {
+    case MD_STATE_NO_DEVICE: return "no_device";
+    case MD_STATE_NO_SENSOR: return "no_sensor";
+    case MD_STATE_STANDBY: return "standby";
+    case MD_STATE_BAD_SIGNAL: return "bad_signal";
+    case MD_STATE_OK: return "ok";
+    case MD_STATE_NO_CABLE: return "no_cable";
+    default: return "unknown";
     }
 }
 
@@ -194,7 +211,7 @@ static double age_ms(uint64_t now, uint64_t then)
 static void put_recorder(out_t *o, uint64_t now)
 {
     if (!recorder_up) {
-        put(o, "\"recorder\":{\"up\":false},\"devices\":[],\"signals\":[]");
+        put(o, "\"recorder\":{\"up\":false},\"devices\":[],\"states\":[],\"signals\":[]");
         return;
     }
     int saving = live.recording && live.saved_ns && now - live.saved_ns < RECORDING_FRESH_NS;
@@ -206,6 +223,12 @@ static void put_recorder(out_t *o, uint64_t now)
         put(o, "%s{\"id\":%u,\"name\":", i ? "," : "", live.device[i].id);
         put_name(o, live.device[i].name, sizeof live.device[i].name);
         put(o, ",\"simulated\":%s}", live.device[i].simulated ? "true" : "false");
+    }
+    put(o, "],\"states\":[");
+    for (unsigned i = 0; i < live.nstates && i < MD_LIVE_DEVICES; i++) {
+        put(o, "%s{\"device\":%u,\"name\":", i ? "," : "", live.state[i].device_id);
+        put_name(o, live.state[i].name, sizeof live.state[i].name);
+        put(o, ",\"state\":\"%s\"}", state_name(live.state[i].state));
     }
     put(o, "],\"signals\":[");
     int n = 0;
@@ -261,6 +284,20 @@ static void put_recordings(out_t *o, uint64_t *listed)
     put(o, "]}");
 }
 
+/* The samples of one curve between two positions of the shared ring. */
+static void put_wave(out_t *o, const char *name, uint32_t signal, uint64_t from, uint64_t to, int reset)
+{
+    put(o, ",\"%s\":{\"reset\":%s,\"samples\":[", name, reset ? "true" : "false");
+    for (int n = 0; from < to; from++) {
+        const md_live_wave_t *w = &wave[from % WAVE_RING];
+        if (w->signal != signal) continue;
+        put(o, "%s[%.1f,", n++ ? "," : "", (double)w->timestamp_ns / 1e6);
+        if (w->quality != MD_QUALITY_UNAVAILABLE && isfinite(w->value)) put(o, "%.3f]", w->value);
+        else put(o, "null]");
+    }
+    put(o, "]}");
+}
+
 size_t feed_json(char *out, size_t size, uint64_t *cursor, unsigned backlog, uint64_t *listed)
 {
     out_t o = { out, size, 0 };
@@ -279,14 +316,12 @@ size_t feed_json(char *out, size_t size, uint64_t *cursor, unsigned backlog, uin
         if (*cursor < oldest) *cursor = oldest;
         reset = 1;
     }
-    put(&o, ",\"ecg\":{\"reset\":%s,\"samples\":[", reset ? "true" : "false");
-    for (int n = 0; recorder_up && *cursor < wave_head && o.n + 64 < o.size; (*cursor)++, n++) {
-        const md_live_wave_t *w = &wave[*cursor % WAVE_RING];
-        put(&o, "%s[%.1f,", n ? "," : "", (double)w->timestamp_ns / 1e6);
-        if (w->quality != MD_QUALITY_UNAVAILABLE && isfinite(w->value)) put(&o, "%.3f]", w->value);
-        else put(&o, "null]");
-    }
-    put(&o, "]}}");
+    uint64_t from = *cursor, to = recorder_up ? wave_head : from;
+    if (to - from > WAVE_BATCH) to = from + WAVE_BATCH;
+    put_wave(&o, "ecg", MD_SIGNAL_ECG_WAVEFORM, from, to, reset);
+    put_wave(&o, "pleth", MD_SIGNAL_PLETH_WAVEFORM, from, to, reset);
+    put(&o, "}");
+    *cursor = to;
     pthread_mutex_unlock(&lock);
     return o.n < o.size ? o.n : 0;
 }

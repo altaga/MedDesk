@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Snapshot } from "./api";
-import { instrumentState, INSTRUMENTS, processName } from "./instruments";
+import { conditionOf, CONDITIONS, INSTRUMENTS, isFault, processName } from "./instruments";
 import type { Link } from "./useLive";
 
 export interface Entry { id: number; time: string; text: string; tone: "ok" | "bad" }
@@ -40,11 +40,9 @@ export function useEvents(snapshot: Snapshot | null, link: Link): Entry[] {
         change("recording", String(recording), () => ({ text: recording ? "Recording started" : "Recording stopped", tone: "ok" }));
       }
       for (const instrument of INSTRUMENTS) {
-        const state = instrumentState(snapshot, instrument);
-        change(`stream:${instrument.id}`, state, (old) =>
-          state === "receiving" ? { text: `${instrument.label}: receiving`, tone: "ok" }
-          : old === "receiving" ? { text: `${instrument.label}: data unavailable`, tone: "bad" }
-          : null);
+        const condition = conditionOf(snapshot, instrument);
+        change(`stream:${instrument.id}`, condition, () =>
+          ({ text: `${instrument.label}: ${CONDITIONS[condition].word.toLowerCase()}`, tone: isFault(condition) ? "bad" : "ok" }));
       }
       for (const service of snapshot.services) {
         change(`restarts:${service.name}`, String(service.restarts), (old) =>

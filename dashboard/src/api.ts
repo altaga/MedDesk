@@ -4,10 +4,14 @@ export type Role = "viewer" | "operator";
 export interface Session { role: Role; csrf: string }
 
 export type Quality = "good" | "degraded" | "unavailable";
-export type SignalName = "ecg_waveform" | "heart_rate" | "spo2" | "nibp_systolic" | "nibp_diastolic"
-  | "accel_x" | "accel_y" | "accel_z";
+export type SignalName = "ecg_waveform" | "heart_rate" | "spo2"
+  | "accel_x" | "accel_y" | "accel_z" | "pleth_waveform"
+  | "model_baseline" | "model_bicep_curl" | "model_elbow_flexion" | "model_lateral_raise";
 
 export interface Signal { device: number; signal: SignalName; quality: Quality; age_ms: number; value: number | null }
+/** Condition of an instrument as its adapter reports it (decision 0010). */
+export type Condition = "unknown" | "no_device" | "no_sensor" | "standby" | "bad_signal" | "ok" | "no_cable";
+
 export interface Device { id: number; name: string; simulated: boolean }
 export interface Service {
   name: string;
@@ -16,6 +20,8 @@ export interface Service {
   restarts: number;
   last_recovery_ms: number | null;
 }
+
+export interface Curve { reset: boolean; samples: [number, number | null][] }
 
 export interface RecordingFile { id: string; started: number; seconds: number; bytes: number; active: boolean }
 
@@ -26,9 +32,12 @@ export interface Snapshot {
   recordings?: { total: number; items: RecordingFile[] };
   devices: Device[];
   signals: Signal[];
+  states: { device: number; name: string; state: Condition }[];
   supervisor: { up: false } | { up: true; fault_injection: boolean; load_remaining_ms: number };
   services: Service[];
-  ecg: { reset: boolean; samples: [number, number | null][] };
+  ecg: Curve;
+  /** Pulse oximeter curve, relative sensor units. */
+  pleth: Curve;
 }
 
 export type Fault = { action: "kill" | "freeze"; service: string } | { action: "load"; seconds: number };

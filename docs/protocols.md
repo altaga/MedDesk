@@ -10,10 +10,8 @@ ASCII, one message per line, at most 128 bytes. The gateway listens; the instrum
 | --- | --- | --- | --- |
 | ECG | TCP 5001 | `HELLO MDSIM1 ecg simulated=1` once per connection | `ECG <seq> <millivolts> <bpm>` |
 | SpO₂ | TCP 5002 | `HELLO MDSIM1 spo2 simulated=1` once per connection | `SPO2 <seq> <percent>` |
-| Blood pressure | UDP 5003 | in every datagram | `MDSIM1 BP simulated=1 <seq> <systolic> <diastolic>` |
 
-Values outside these ranges are rejected: ECG −10…10 mV, heart rate 0…350, SpO₂ 0…100 %, systolic
-30…300, diastolic 10…200 and below systolic.
+Values outside these ranges are rejected: ECG −10…10 mV, heart rate 0…350, SpO₂ 0…100 %.
 
 **Security limitation:** the link has no authentication or encryption. Use it only on an isolated test
 network. The adapter option `--allow <ip>` accepts data from a single source address.
@@ -26,7 +24,11 @@ The adapter is the MQTT 3.1.1 endpoint itself, on TCP 1883; there is no broker a
 subscribe. It accepts CONNECT with user `accel` and the password from its secret file, then PUBLISH at
 QoS 0 to `meddesk/accel`, PINGREQ and DISCONNECT. Anything else closes the connection.
 
-Each message is one line: `MDDEV1 ACC <seq> <x> <y> <z>`, in g, each within -16..16.
+Each message is one line: `MDDEV1 ACC <seq> <x> <y> <z>`, in g, each within -16..16, or
+`MDDEV1 ACC-NOSENSOR <seq>`, once a second while the board's motion chip does not answer.
+
+From firmware 10, twice a second after the first 2 s window: `MDDEV1 MODEL <seq> <baseline> <bicep curl>
+<elbow flexion> <lateral raise>`, the movement model's probability for each class, 0 to 100, unfiltered.
 
 **Security limitation:** the password and the data are not encrypted by MQTT (no TLS). Only the Wi-Fi
 encryption protects them. Use it on an isolated or trusted network.
