@@ -194,16 +194,18 @@ figure { margin: 0; }
 .trend svg { inline-size: 100%; block-size: 2.25rem; border-block-end: 1px solid var(--border); }
 .trend path { fill: none; stroke: var(--param, var(--accent)); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .visual .trend svg, .visual.trend svg { block-size: 5.5rem; border-block: 1px solid var(--border); }
-.axes, .classes { display: grid; gap: 0.35rem; margin: 0; padding-block-start: 0.25rem; }
-.axes > div, .classes > div { display: grid; gap: var(--space); align-items: center; }
-.axes > div { grid-template-columns: 1rem 4.25rem minmax(0, 1fr); }
-.classes > div { grid-template-columns: 7rem minmax(0, 1fr) 3rem; }
-.axes dt, .classes dt { color: var(--text-muted); font-size: 0.82rem; }
-.axes dd { margin: 0; font-size: 1.35rem; font-weight: 400; }
-.classes dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; }
-.axes svg, .classes svg { display: block; inline-size: 100%; block-size: 0.75rem; }
-.axes rect, .classes rect { fill: var(--param); }
-.axes line, .classes line { stroke: var(--border-control); stroke-width: 1; vector-effect: non-scaling-stroke; }
+/* Motion: X, Y and Z over time, one line style each, and the class the model rates highest. */
+.motion-chart { block-size: 8rem; }
+.motion-chart path { fill: none; stroke: var(--param); stroke-width: 1.75; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.motion-chart .zero { stroke: var(--border-control); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.axes { display: flex; flex-wrap: wrap; gap: 0.25rem calc(var(--space) * 3); margin: 0; }
+.axes > div { display: flex; align-items: baseline; gap: var(--space); }
+.axes dt { display: flex; align-items: center; gap: 0.4rem; color: var(--text-muted); font-size: 0.82rem; }
+.axes dt svg { inline-size: 1.5rem; block-size: 0.5rem; }
+.axes dt line { stroke: var(--param); stroke-width: 2; }
+.axes dd { margin: 0; color: var(--param); font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.result { font-size: 2rem; font-weight: 400; line-height: 1.1; color: var(--param); }
+.reading[data-empty="true"] .result { color: var(--text-muted); }
 
 
 .row > .adapter { padding-block-start: 0; border-block-start: 0; }
