@@ -2,6 +2,7 @@ import type { Snapshot } from "../api";
 import { conditionOf, CONDITIONS, hintOf, instrumentState, INSTRUMENTS, isFault, signalOf, sourceOf, type Instrument } from "../instruments";
 import { formatMs } from "../useEvents";
 import type { History } from "../useHistory";
+import type { Link } from "../useLive";
 import type { Waves } from "../waveStore";
 import { Motion } from "./Motion";
 import { Status } from "./Status";
@@ -14,7 +15,7 @@ function Header({ snapshot, instrument }: { snapshot: Snapshot | null; instrumen
   return (
     <header>
       <h2>{instrument.label}</h2>
-      <Status tone={tone}>{word}</Status>
+      {snapshot && <Status tone={tone}>{word}</Status>}
       {/* Where the data comes from is declared by the instrument protocol itself. */}
       {source && <span className="source">Source: {source.simulated ? "simulator" : "instrument"}</span>}
     </header>
@@ -45,9 +46,10 @@ function whole(value: number | null | undefined): string | null {
 
 /** Each stream shows the process that owns it, so a fault and its recovery are visible where it matters. */
 function Adapter({ snapshot, instrument, history }: { snapshot: Snapshot | null; instrument: Instrument; history: History }) {
-  const service = snapshot?.services.find((s) => s.name === instrument.service);
+  if (!snapshot) return null;     // nothing to say about the adapter until the gateway answers
+  const service = snapshot.services.find((s) => s.name === instrument.service);
   const seen = history.lastReceived[instrument.id];
-  const silent = snapshot && instrumentState(snapshot, instrument) !== "receiving" && seen !== undefined
+  const silent = instrumentState(snapshot, instrument) !== "receiving" && seen !== undefined
     ? Math.floor((performance.now() - seen) / 1000) : null;
   const hint = hintOf(conditionOf(snapshot, instrument), instrument);
   return (
@@ -64,7 +66,14 @@ function Adapter({ snapshot, instrument, history }: { snapshot: Snapshot | null;
   );
 }
 
-export function Streams({ snapshot, waves, history }: { snapshot: Snapshot | null; waves: Waves; history: History }) {
+/** What a curve shows when there is nothing to draw: the gateway's silence first, then the instrument's state. */
+function veil(snapshot: Snapshot | null, link: Link, condition: keyof typeof CONDITIONS, ok: string): string {
+  if (!snapshot) return link === "lost" ? "No current data" : "Waiting for the gateway…";
+  return condition === "ok" ? ok : CONDITIONS[condition].word;
+}
+
+export function Streams({ snapshot, link, waves, history }:
+  { snapshot: Snapshot | null; link: Link; waves: Waves; history: History }) {
   const [ecg, spo2, motion] = INSTRUMENTS;
   const rate = signalOf(snapshot, "heart_rate");
   const saturation = signalOf(snapshot, "spo2");
@@ -84,9 +93,9 @@ export function Streams({ snapshot, waves, history }: { snapshot: Snapshot | nul
         <div className="visual">
           <div className="trace" data-current={beating}>
             <Waveform curve="ecg" store={waves.ecg} label={`ECG waveform, last 6 seconds: ${beating ? "receiving" : "not current"}`} />
-            {!beating && <p className="veil">{heart === "ok" ? "Waiting for ECG data…" : CONDITIONS[heart].word}</p>}
+            {!beating && <p className="veil">{veil(snapshot, link, heart, "Waiting for ECG data…")}</p>}
           </div>
-          <p className="caption">Last 6 s · vertical lines every 1 s · bar shows the mV scale · not a calibrated ECG</p>
+          <p className="caption">Last 6 s · grid lines 1 s apart · not a calibrated ECG</p>
         </div>
         <div className="numeric">
           <Value param="HR" unit="bpm" text={whole(rate?.value)} />
@@ -100,7 +109,7 @@ export function Streams({ snapshot, waves, history }: { snapshot: Snapshot | nul
           <div className="trace" data-current={pulsing}>
             <Waveform curve="pleth" store={waves.pleth}
               label={`Pulse waveform, last 6 seconds: ${pulsing ? "receiving" : "not current"}`} />
-            {!pulsing && <p className="veil">{pulse === "ok" ? "No pulse waveform from the sensor" : CONDITIONS[pulse].word}</p>}
+            {!pulsing && <p className="veil">{veil(snapshot, link, pulse, "No pulse waveform from the sensor")}</p>}
           </div>
           <p className="caption">Pulse waveform, last 6 s · relative sensor units · not calibrated</p>
         </div>

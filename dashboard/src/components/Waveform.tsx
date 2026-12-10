@@ -50,8 +50,10 @@ export function Waveform({ store, label, curve }: { store: WaveStore; label: str
       context.stroke();
 
       let { low, high } = shape;
+      let drawn = false;
       for (const [, v] of store.samples) {
         if (v === null) continue;
+        drawn = true;
         low = Math.min(low, v);
         high = Math.max(high, v);
       }
@@ -62,7 +64,7 @@ export function Waveform({ store, label, curve }: { store: WaveStore; label: str
         high = middle + shape.minSpan / 2;
       }
       const scale = (height - 12) / (high - low);
-      if (shape.millivolts && store.samples.length) {
+      if (shape.millivolts && drawn) {          // no scale beside an empty trace
         // A scale bar: the vertical scale follows the data, so its size has to be on screen. The largest
         // round value that fits.
         const mv = [1, 0.5, 0.25, 0.1].find((m) => m * scale <= height - 16) ?? 0.1;

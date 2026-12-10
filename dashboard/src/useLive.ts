@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { ApiError, connectionAnswer, currentSession, requestConnection, type Session, type Snapshot } from "./api";
+import {
+  ApiError, connectionAnswer, currentSession, injectFault, requestConnection, type Fault, type Session, type Snapshot,
+} from "./api";
 import { CLOUD } from "./config";
 import { clearWaves, createWaves, pushWaves } from "./waveStore";
 
@@ -8,6 +10,9 @@ const SILENCE_MS = 1500;
 const RETRY_MS = 2000;
 
 export type Link = "connecting" | "live" | "lost";
+
+/** Sends one fault command; resolves once the gateway accepted it, throws an ApiError otherwise. */
+export type SendFault = (fault: Fault) => Promise<void>;
 
 /** The list of recordings arrives only when it changes. */
 const keepingList = (next: Snapshot) => (last: Snapshot | null): Snapshot =>
@@ -80,7 +85,8 @@ function useGatewayLive(_session: Session, onSignedOut: () => void) {
     };
   }, [waves]);
 
-  return { snapshot, link, waves, notice: "" };
+  const sendFault: SendFault = (fault) => injectFault(_session, fault);
+  return { snapshot, link, waves, notice: "", sendFault };
 }
 
 /** Web view: a WebRTC data channel straight from the gateway. The web service only introduces the two. */
@@ -91,6 +97,7 @@ const OPEN_MS = 15_000;
 const QUIET_MS = 4000;
 const RETRY_MIN_MS = 3000;
 const RETRY_MAX_MS = 60_000;
+const REPLY_MS = 8000;        // a fault command's answer comes back on the same channel
 
 const pause = (ms: number) => new Promise((done) => window.setTimeout(done, ms));
 
@@ -109,6 +116,30 @@ function useDirectLive(session: Session, onSignedOut: () => void) {
   const [waves] = useState(createWaves);
   const signedOut = useRef(onSignedOut);
   signedOut.current = onSignedOut;
+  const channelRef = useRef<RTCDataChannel | null>(null);
+  const replies = useRef(new Map<number, (status: number) => void>());
+  const nextId = useRef(1);
+
+  // The command goes straight to the gateway on the encrypted data channel; the web service never sees it.
+  const sendFault: SendFault = (fault) => new Promise<void>((resolve, reject) => {
+    const channel = channelRef.current;
+    if (!channel || channel.readyState !== "open") {
+      reject(new ApiError(503));
+      return;
+    }
+    const id = nextId.current++;
+    const timer = window.setTimeout(() => {
+      replies.current.delete(id);
+      reject(new ApiError(504));
+    }, REPLY_MS);
+    replies.current.set(id, (status) => {
+      window.clearTimeout(timer);
+      replies.current.delete(id);
+      if (status === 202) resolve();
+      else reject(new ApiError(status));
+    });
+    channel.send(JSON.stringify({ id, fault }));
+  });
 
   useEffect(() => {
     let peer: RTCPeerConnection | null = null;
@@ -129,6 +160,7 @@ function useDirectLive(session: Session, onSignedOut: () => void) {
       window.clearTimeout(timer);
       peer?.close();
       peer = null;
+      channelRef.current = null;
       setLink("lost");
       setNotice(why);
       setSnapshot(null);
@@ -147,13 +179,18 @@ function useDirectLive(session: Session, onSignedOut: () => void) {
         const pc = new RTCPeerConnection({ iceServers: [{ urls: STUN }] });
         peer = pc;
         const channel = pc.createDataChannel("meddesk");
+        channelRef.current = channel;
         channel.onmessage = (event) => {
           if (!current()) return;
-          let next: Snapshot;
+          let next: Snapshot & { fault_reply?: { id: number; status: number } };
           try {
             next = JSON.parse(event.data);
           } catch {
             drop("The gateway sent something unreadable.");
+            return;
+          }
+          if (next.fault_reply) {
+            replies.current.get(next.fault_reply.id)?.(next.fault_reply.status);
             return;
           }
           window.clearTimeout(timer);
@@ -197,10 +234,11 @@ function useDirectLive(session: Session, onSignedOut: () => void) {
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", resume);
       peer?.close();
+      channelRef.current = null;
     };
   }, [session, waves]);
 
-  return { snapshot, link, waves, notice };
+  return { snapshot, link, waves, notice, sendFault };
 }
 
 export const useLive = CLOUD ? useDirectLive : useGatewayLive;

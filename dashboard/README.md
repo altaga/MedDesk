@@ -34,9 +34,11 @@ Behaviour that matters:
 - "Observed changes" lists only what this browser saw; a recording on the target is the record.
 - "Supervisor log" shows, as a terminal, the supervisor's newest lines: what it did to recover from a fault. It is
   kept across reconnections, so a network restart can be read once the page is back. The web view shows it too.
-- With fault injection on, the operator's page can kill or freeze an adapter, kill the USB serial driver, load the CPU
-  and restart the network stack (it asks first; the page loses its connection for about 30 s). The web view has no
-  such buttons.
+- With fault injection on, the operator's page can kill or freeze an adapter and kill the USB serial driver from that
+  process's row in "Processes", load the CPU and restart the network stack (it asks first; the page loses its
+  connection for about 30 s). A process the supervisor has just restarted is marked "restarted" for a few seconds. The web view shows the
+  same buttons to any signed-in viewer; the command goes to the gateway on the data channel (see
+  [decision 0007](../docs/decisions/0007-cloud-view.md)).
 
 Checked with [`tests/integration/dashboard_e2e.py`](../tests/integration/dashboard_e2e.py), including
 automated accessibility rules (axe-core) in light, dark and unavailable states, and an automated pass with

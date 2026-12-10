@@ -17,6 +17,11 @@ p { margin: 0; }
 
 .caption, .source { color: var(--text-muted); font-size: 0.82rem; }
 .hidden { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/*
+ * Every scrolling box is the containing block of the hidden text inside it. Otherwise the hidden text of a row
+ * scrolled out of view escapes the box and makes the page taller than its content.
+ */
+:is(.scroll, .recording-list, .terminal) { position: relative; }
 
 /* ---------- One screen: every region is a cell, separated by hairlines ---------- */
 
@@ -93,13 +98,22 @@ figure { margin: 0; }
 .facts dt { color: var(--text-muted); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
 .facts dd { margin: 0; font-size: 1.4rem; font-weight: 400; }
 
+/*
+ * Wide screens: the curves on the left with recordings and changes below them; the processes and the supervisor
+ * log on the right, beside the curves, over both rows. The second row is flexible, so a long right column grows
+ * that row and never stretches the curves.
+ */
 .board {
   display: grid;
-  grid-template-columns: minmax(0, 2.4fr) minmax(19rem, 1fr);
+  grid-template-columns: minmax(0, 1.75fr) minmax(24rem, 1fr);
+  grid-template-rows: auto 1fr;
   align-items: stretch;
   gap: 1px;
   background: var(--border);
 }
+.board > .main { grid-column: 1; grid-row: 1; }
+.board > .side { grid-column: 2; grid-row: 1 / span 2; }
+.board > .more { grid-column: 1; grid-row: 2; }
 .column { display: grid; align-content: start; gap: 1px; min-inline-size: 0; background: var(--border); }
 .board > .column { background: var(--screen); }
 
@@ -226,7 +240,7 @@ tbody tr { border-block-start: 1px solid var(--border); }
   margin: 0;
   padding-block: var(--space);
   padding-inline: calc(var(--space) * 1.5);
-  max-block-size: 16rem;
+  max-block-size: 12.5rem;
   overflow-y: auto;
   list-style: none;
   background: var(--screen-frame);
@@ -235,15 +249,30 @@ tbody tr { border-block-start: 1px solid var(--border); }
   font: 0.78rem/1.55 ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
   overflow-wrap: anywhere;
 }
+.terminal ol { margin: 0; padding: 0; list-style: none; }
 .terminal time { color: var(--text-muted); }
+/* A wrapped line continues under its text, not under its time: "HH:MM:SS.mmm " is 13 characters. */
+.terminal li { padding-inline-start: 13ch; text-indent: -13ch; }
 .terminal li[data-tone="bad"] { color: var(--attention); }
 .terminal li[data-tone="ok"] { color: var(--accent); }
+/*
+ * Wide screens: the supervisor log fills what is left of the right-hand column, so more of a recovery reads at
+ * once. Its own height counts as 12.5rem, so it never makes the column taller than the curves beside it.
+ */
+@media (width > 60rem) {
+  .board > .side { grid-template-rows: auto 1fr; }
+  .supervisor { grid-template-rows: auto auto 1fr; }
+  .supervisor .terminal { max-block-size: none; contain: size; contain-intrinsic-block-size: 12.5rem; }
+}
 
 .events { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
 .events li { display: flex; gap: calc(var(--space) * 1.5); align-items: baseline; }
 .events time { color: var(--text-muted); font-size: 0.82rem; }
 
 .recording-list { max-block-size: 18rem; overflow-y: auto; border-block: 1px solid var(--border); }
+/* On a wide screen a row stays readable as one line: the date and its Delete button close together. */
+.recordings > :not(header) { max-inline-size: 40rem; }
+.recordings > button { justify-self: start; min-inline-size: min(100%, 14rem); }
 .recording-list ol { margin: 0; padding: 0; list-style: none; }
 .recording-list li {
   display: grid;
@@ -268,7 +297,7 @@ dialog {
 dialog::backdrop { background: color-mix(in oklab, var(--screen-frame) 75%, transparent); }
 dialog h3 { margin-block: 0 var(--space); margin-inline: 0; font-size: 1rem; }
 dialog .actions { display: flex; flex-wrap: wrap; justify-content: end; gap: var(--space); margin-block-start: calc(var(--space) * 2); }
-dialog .destructive, .faults > .destructive { color: var(--attention); border-color: var(--attention); }
+.destructive { color: var(--attention); border-color: var(--attention); }
 
 button, input {
   min-block-size: 2.25rem;
@@ -287,6 +316,24 @@ button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-colo
 }
 button:disabled, button[aria-disabled="true"] { cursor: default; color: var(--text-muted); border-color: var(--border); }
 button:active:not(:disabled, [aria-disabled="true"]) { background: color-mix(in oklab, var(--accent) 14%, transparent); }
+
+/* The one main action of a screen (sign in, start recording): filled with the accent. */
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--screen-frame); font-weight: 600; }
+button.primary:active:not(:disabled, [aria-disabled="true"]) { background: color-mix(in oklab, var(--accent) 82%, var(--screen-frame)); }
+button.primary:is(:disabled, [aria-disabled="true"]) { background: transparent; border-color: var(--border); color: var(--text-muted); font-weight: 400; }
+@media (hover: hover) {
+  button.primary:hover:not(:disabled, [aria-disabled="true"]) {
+    background: color-mix(in oklab, var(--accent) 85%, var(--text));
+    border-color: var(--accent);
+    color: var(--screen-frame);
+  }
+  /* A destructive control keeps its warning colour under the pointer. */
+  button.destructive:hover:not(:disabled, [aria-disabled="true"]) {
+    color: var(--attention);
+    border-color: var(--attention);
+    background: color-mix(in oklab, var(--attention) 10%, transparent);
+  }
+}
 @media (pointer: coarse) {
   button, input { min-block-size: 2.75rem; }
   button { min-inline-size: 2.75rem; }
@@ -295,7 +342,30 @@ button:active:not(:disabled, [aria-disabled="true"]) { background: color-mix(in 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .message { color: var(--attention); font-size: 0.85rem; min-block-size: 1.2rem; }
-.faults .message { color: var(--text-muted); }
+.message:empty { min-block-size: 0; }      /* the live region stays in place, without a blank line */
+
+/* ---------- Processes: state, history and the faults that break them, one row each ---------- */
+
+.processes th[scope="row"] .name { font-weight: 500; white-space: nowrap; }
+.processes th[scope="row"] .caption { display: block; font-size: 0.75rem; }
+.processes :is(th, td):last-child { padding-inline-end: 0; }
+.processes td { white-space: nowrap; }
+.processes tbody :is(th, td) { padding-block: 0.3rem; }
+/* A process that has just been restarted: tinted and tagged for a few seconds, in words too. */
+.processes tr[data-restarted="true"] > * { background: color-mix(in oklab, var(--attention) 11%, transparent); }
+.tag {
+  margin-inline-start: 0.45rem;
+  padding-inline: 0.35rem;
+  border: 1px solid var(--attention);
+  border-radius: var(--radius-control);
+  color: var(--attention);
+  font-size: 0.72rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.faults .actions { display: flex; flex-wrap: wrap; gap: var(--space); }
+.faults .actions button { flex: 1 1 12rem; }
+.faults .message { min-block-size: 0; color: var(--text-muted); }
 
 /* ---------- Sign-in ---------- */
 
@@ -310,7 +380,8 @@ button:active:not(:disabled, [aria-disabled="true"]) { background: color-mix(in 
 .login .wordmark { flex-wrap: wrap; justify-content: center; font-size: 1.4rem; }
 .login form { inline-size: min(24rem, 100%); border: 1px solid var(--border); border-radius: var(--radius-panel); }
 .lead { max-inline-size: 26rem; color: var(--text-muted); text-align: center; text-wrap: balance; }
-.check { display: flex; align-items: center; gap: var(--space); font-size: 0.85rem; }
+.check { display: flex; align-items: center; gap: var(--space); min-block-size: 1.5rem; font-size: 0.85rem; }
+.login .message { min-block-size: 0; }
 .check input { min-block-size: 0; inline-size: 1.1rem; block-size: 1.1rem; margin: 0; accent-color: var(--accent); }
 
 /* ---------- Narrow screens ---------- */
@@ -319,10 +390,12 @@ button:active:not(:disabled, [aria-disabled="true"]) { background: color-mix(in 
   .overview { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 60rem) {
-  .board { grid-template-columns: minmax(0, 1fr); }
+  .board { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .board > .column { grid-column: 1; grid-row: auto; }
 }
 @media (max-width: 40rem) {
   .overview .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .recordings > button { justify-self: stretch; }
   .monitor .row { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "visual" "numeric" "foot"; }
   .row > .numeric { padding-inline-start: 0; padding-block-start: var(--space); border-inline-start: 0; border-block-start: 1px solid var(--border); }
   .processes th, .processes td { padding-inline-end: 0.4rem; font-size: 0.8rem; overflow-wrap: break-word; }

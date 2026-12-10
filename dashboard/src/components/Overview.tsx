@@ -1,4 +1,5 @@
 import type { Snapshot } from "../api";
+import { CLOUD } from "../config";
 import { conditionOf, CONDITIONS, INSTRUMENTS, isFault } from "../instruments";
 import type { Link } from "../useLive";
 import { Status } from "./Status";
@@ -7,7 +8,8 @@ const list = (names: string[]) => new Intl.ListFormat("en").format(names);
 
 function headline(snapshot: Snapshot | null, link: Link): { tone: "ok" | "bad" | "wait"; text: string } {
   if (link === "lost") return { tone: "bad", text: "Nothing on screen is current" };
-  if (!snapshot) return { tone: "wait", text: "Waiting for the gateway…" };
+  // The web view waits for the gateway to pick up its request (it asks every 10 s), then for a direct link.
+  if (!snapshot) return { tone: "wait", text: CLOUD ? "Connecting to the gateway. This can take up to 30 s…" : "Waiting for the gateway…" };
   const states = INSTRUMENTS.map((i) => ({ label: i.label, condition: conditionOf(snapshot, i) }));
   const rest = states.filter((s) => s.condition !== "ok");
   if (!rest.length) return { tone: "ok", text: "All instruments are OK" };

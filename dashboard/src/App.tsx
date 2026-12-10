@@ -2,14 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import { ApiError, currentSession, signOut, type Session } from "./api";
 import { CLOUD } from "./config";
 import { Clock } from "./components/Clock";
-import { Faults } from "./components/Faults";
 import { Login } from "./components/Login";
 import { Overview } from "./components/Overview";
+import { Processes } from "./components/Processes";
 import { Recordings } from "./components/Recordings";
 import { Status } from "./components/Status";
 import { Streams } from "./components/Streams";
 import { SupervisorLog } from "./components/SupervisorLog";
-import { Events, Processes } from "./components/System";
+import { Events } from "./components/System";
 import { useEvents } from "./useEvents";
 import { useHistory } from "./useHistory";
 import { useLive } from "./useLive";
@@ -46,7 +46,7 @@ export function App() {
 }
 
 function Dashboard({ session, onSignedOut }: { session: Session; onSignedOut: () => void }) {
-  const { snapshot, link, waves, notice } = useLive(session, onSignedOut);
+  const { snapshot, link, waves, notice, sendFault } = useLive(session, onSignedOut);
   const entries = useEvents(snapshot, link);
   const history = useHistory(snapshot);
   const [problem, setProblem] = useState("");
@@ -77,7 +77,7 @@ function Dashboard({ session, onSignedOut }: { session: Session; onSignedOut: ()
           <h1 className="wordmark">
             <img src="/meddesk-lockup-on-dark.svg" alt="MedDesk" width="141" height="18" /> <span>Live</span>
           </h1>
-          <span className="caption">{CLOUD ? "Read-only web view of a gateway on QNX" : "Instrument gateway on QNX"}</span>
+          <span className="caption">{CLOUD ? "Web view of a gateway on QNX" : "Instrument gateway on QNX"}</span>
         </div>
         <Status tone={link === "live" ? "ok" : link === "lost" ? "bad" : "wait"}>
           {link === "live" ? "Connected" : link === "lost" ? "Connection lost" : "Connecting…"}
@@ -92,15 +92,21 @@ function Dashboard({ session, onSignedOut }: { session: Session; onSignedOut: ()
         {CLOUD ? `${notice} Nothing below is current. Trying again…` : "Nothing below is current. Reconnecting…"}
       </p>}
       <Overview snapshot={snapshot} link={link} />
+      {/*
+        Reading order, also on a phone: the instruments, then what breaks and repairs them, then the rest. On a wide
+        screen the processes and the supervisor log sit beside the curves, so a fault, its recovery and the streams
+        that keep running are on screen together.
+      */}
       <main className="board" id="readings" tabIndex={-1}>
-        <div className="column">
-          <Streams snapshot={snapshot} waves={waves} history={history} />
-          <SupervisorLog snapshot={snapshot} link={link} />
-          <Processes snapshot={snapshot} />
+        <div className="column main">
+          <Streams snapshot={snapshot} link={link} waves={waves} history={history} />
         </div>
-        <div className="column">
+        <div className="column side">
+          <Processes session={session} snapshot={snapshot} sendFault={sendFault} />
+          <SupervisorLog snapshot={snapshot} link={link} />
+        </div>
+        <div className="column more">
           <Recordings session={session} snapshot={snapshot} />
-          <Faults session={session} snapshot={snapshot} />
           <Events entries={entries} />
         </div>
       </main>

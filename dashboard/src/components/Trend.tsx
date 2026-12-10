@@ -27,7 +27,8 @@ export function Trend({ points, label, unit, current }: { points: Point[]; label
     last = t;
   }
   // No numbers beside a stream that is not current: a past range must not read as a reading.
-  const range = current ? `, ${low.toFixed(0)} to ${high.toFixed(0)} ${unit}` : "";
+  const seen = low.toFixed(0) === high.toFixed(0) ? low.toFixed(0) : `${low.toFixed(0)} to ${high.toFixed(0)}`;
+  const range = current ? `, ${seen} ${unit}` : "";
 
   return (
     <figure className="trend">

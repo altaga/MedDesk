@@ -1,10 +1,13 @@
-// One web viewer's WebRTC connection, driven by bridge.py over pipes. It only sends.
+// One web viewer's WebRTC connection, driven by bridge.py over pipes.
 //
 //   rtcpeer <maximum seconds> <STUN url>
 //   stdin:  the viewer's offer, an empty line, then one message per line
-//   stdout: the answer, an empty line, then "open" once the data channel is usable
+//   stdout: the answer, an empty line, "open" once the data channel is usable, then "msg <text>" for each
+//           message from the viewer (a fault command; bridge.py decides what it may do)
 //
-// The process ends when the viewer leaves, sends anything, never connects, the time is up or stdin closes.
+// A viewer message must be short text on one line, and at most one every MIN_GAP: anything else ends the
+// connection. The process ends when the viewer leaves, sends something not allowed, never connects, the time
+// is up or stdin closes.
 // Ending the process is the whole cleanup, so one viewer cannot affect another or the gateway.
 #include <rtc/rtc.hpp>
 
@@ -16,10 +19,13 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <variant>
 
 using namespace std::chrono_literals;
 
 static const size_t MAX_BUFFERED = 512 * 1024;     // a viewer this far behind misses messages
+static const size_t MAX_MESSAGE = 256;             // a viewer message is a fault command: a few dozen bytes
+static const auto MIN_GAP = 500ms;                 // between two viewer messages
 static std::mutex out_mutex;
 
 static void say(const std::string &text)
@@ -71,7 +77,19 @@ int main(int argc, char **argv)
         std::lock_guard<std::mutex> lock(channel_mutex);
         if (channel) leave("a second data channel");
         channel = incoming;
-        channel->onMessage([](rtc::message_variant) { leave("the viewer sent a message"); });
+        channel->onMessage([](rtc::message_variant message) {
+            static std::chrono::steady_clock::time_point last{};
+            const auto *text = std::get_if<std::string>(&message);
+            if (!text) leave("the viewer sent binary data");
+            if (text->empty() || text->size() > MAX_MESSAGE) leave("the viewer sent a message of the wrong size");
+            for (unsigned char c : *text)
+                if (c < 0x20 || c > 0x7e) leave("the viewer sent a control or non-ASCII character");
+            const auto now = std::chrono::steady_clock::now();
+            if (last != std::chrono::steady_clock::time_point{} && now - last < MIN_GAP)
+                leave("the viewer sent messages too fast");
+            last = now;
+            say("msg " + *text + "\n");
+        });
         channel->onClosed([] { leave("viewer left"); });
         open = true;
         say("open\n");

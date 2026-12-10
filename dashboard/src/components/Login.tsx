@@ -38,10 +38,10 @@ export function Login({ onSignedIn }: { onSignedIn: (session: Session) => void }
           <input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} /> Show key
         </label>
         <p id="key-help" className="caption">
-          {CLOUD ? "Use the access key of this web view. It only watches: nothing can be changed from here."
+          {CLOUD ? "Use the access key of this web view. It shows the gateway live and, when the gateway allows it, can inject faults into it."
             : "Use a key stored on the gateway. The viewer key only watches; the operator key can also record and inject faults."}
         </p>
-        <button type="submit" disabled={pending || !key.trim()}>{pending ? "Signing in…" : "Sign in"}</button>
+        <button type="submit" className="primary" disabled={pending || !key.trim()}>{pending ? "Signing in…" : "Sign in"}</button>
         <p id="key-problem" className="message" role="alert">{problem}</p>
       </form>
     </main>

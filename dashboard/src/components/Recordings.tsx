@@ -62,10 +62,10 @@ export function Recordings({ session, snapshot }: { session: Session; snapshot: 
   };
 
   return (
-    <section className="panel">
+    <section className="panel recordings">
       <header>
         <h2 ref={heading} tabIndex={-1}>Recordings</h2>
-        {!snapshot ? <Status tone="wait">Unknown</Status>
+        {!snapshot ? null
           : !recorder ? <Status tone="bad">Recorder unreachable</Status>
           : !recorder.recording ? <Status tone="wait">Not recording</Status>
           : recorder.saving ? <Status tone="ok">Recording</Status>
@@ -73,13 +73,13 @@ export function Recordings({ session, snapshot }: { session: Session; snapshot: 
       </header>
       {control ? (
         // aria-disabled instead of disabled: the button keeps keyboard focus while it cannot be used.
-        <button type="button" aria-disabled={pending || !recorder}
+        <button type="button" className={recorder?.recording ? undefined : "primary"} aria-disabled={pending || !recorder}
           onClick={() => { if (recorder) void send({ action: recorder.recording ? "stop" : "start" }); }}>
           {recorder?.recording ? "Stop recording" : "Start recording"}
         </button>
       ) : (
         <p className="caption">
-          {CLOUD ? "Recording is started and stopped on the gateway's own page, not from the web."
+          {CLOUD ? "Started and stopped on the gateway's own page. Listed here as they are stored on the gateway."
             : "Only the operator can start, stop or delete recordings."}
         </p>
       )}
@@ -103,15 +103,20 @@ export function Recordings({ session, snapshot }: { session: Session; snapshot: 
             ))}
           </ol>
         </div>
-      ) : <p className="caption">{list ? "There are no recordings yet." : "The list is not available."}</p>}
+      ) : <p className="caption">
+        {list ? "There are no recordings yet." : !snapshot ? "Shown once the gateway answers." : "The list is not available."}
+      </p>}
       {list && list.total > list.items.length && (
         <p className="caption">Showing the newest {list.items.length} of {list.total.toLocaleString()}.</p>
       )}
 
-      <p className="caption">
-        Stored on the gateway itself{CLOUD ? "; this page only lists them" : ""}.
-        {recorder && ` Records saved ${recorder.saved.toLocaleString()}, dropped ${recorder.dropped.toLocaleString()}.`}
-      </p>
+      {/* On the web the caption above already says where recordings are kept. */}
+      {(!CLOUD || recorder) && (
+        <p className="caption">
+          {!CLOUD && "Stored on the gateway itself. "}
+          {recorder && `Records saved ${recorder.saved.toLocaleString()}, dropped ${recorder.dropped.toLocaleString()}.`}
+        </p>
+      )}
 
       {control && (
         <dialog ref={dialog} aria-labelledby="delete-title" onClose={() => setDoomed(null)}>

@@ -19,4 +19,6 @@ Design and limits: [decision 0007](../../docs/decisions/0007-cloud-view.md). The
 sh cloud/start.sh https://<project>.vercel.app    # sh cloud/start.sh stop to stop
 ```
 
-Its log is `cloud/bridge.log`.
+Its log is `cloud/bridge.log`. `start.sh` passes the operator key, so web viewers get the fault buttons while
+the supervisor runs with `--fault-injection` (see [decision 0007](../../docs/decisions/0007-cloud-view.md)). To
+make the web view watch-only, remove `--operator-key-file` from `start.sh`.

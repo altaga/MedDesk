@@ -1,12 +1,18 @@
 """Connects viewers of the web page to the gateway. Runs on the gateway (Python standard library only).
 
     sudo python3 bridge.py --url https://<project>.vercel.app --secret-file <file> \\
-         --key-file <data/secrets/viewer.key> --peer <rtcpeer> [--uid 3998]
+         --key-file <data/secrets/viewer.key> --peer <rtcpeer> [--uid 3998] \\
+         [--operator-key-file <data/secrets/operator.key>]
 
 It asks the web service, outwards over HTTPS, whether a signed-in viewer wants to connect. For each one it
 starts an rtcpeer process that talks WebRTC directly to that browser, and copies into it what the gateway
 shows any viewer. Readings do not pass through the web service. It is not part of acquisition: if it or the
 internet stops, MedDesk carries on, and the web page says that nothing on it is current.
+
+With --operator-key-file, a viewer may also send fault commands (the same ones as the operator buttons on the
+gateway's own page) back over its data channel. Each is checked against a fixed list here, limited in rate,
+and passed to the gateway with an operator session; the gateway checks it again. Nothing else a viewer sends
+is acted on.
 """
 import argparse
 import hashlib
@@ -32,6 +38,9 @@ SIGNALS = ("ecg_waveform", "heart_rate", "spo2", "accel_x", "accel_y", "accel_z"
            "pleth_waveform", "model_baseline", "model_bicep_curl",
            "model_elbow_flexion", "model_lateral_raise")
 CONDITIONS = ("unknown", "no_device", "no_sensor", "standby", "bad_signal", "ok", "no_cable")
+SERVICE_NAME = re.compile(r"[a-z0-9_-]{1,16}")
+FAULT_GAP_S = 2.0           # between two fault commands, from all viewers together
+NETWORK_GAP_S = 120.0       # between two network restarts (one takes up to two minutes)
 
 
 def log(message: str) -> None:
@@ -102,7 +111,27 @@ def log_line(l):
     return {"seq": number(l["seq"]), "ago_ms": number(l["ago_ms"]), "text": text(l["text"])}
 
 
-def clean(s):
+def fault_command(text):
+    """A viewer's message, if it is exactly a fault command we allow: {"id": n, "fault": {...}}."""
+    message = json.loads(text)
+    if not isinstance(message, dict) or set(message) != {"id", "fault"}:
+        raise ValueError("not a fault command")
+    ident, fault = message["id"], message["fault"]
+    if type(ident) is not int or not 0 <= ident < 2 ** 31 or not isinstance(fault, dict):
+        raise ValueError("not a fault command")
+    action = fault.get("action")
+    if action in ("kill", "freeze") and set(fault) == {"action", "service"} \
+            and isinstance(fault["service"], str) and SERVICE_NAME.fullmatch(fault["service"]):
+        return ident, {"action": action, "service": fault["service"]}
+    if action == "load" and set(fault) == {"action", "seconds"} and type(fault["seconds"]) is int \
+            and 1 <= fault["seconds"] <= 60:
+        return ident, {"action": "load", "seconds": fault["seconds"]}
+    if action == "network" and set(fault) == {"action"}:
+        return ident, {"action": "network"}
+    raise ValueError("not a fault command")
+
+
+def clean(s, commands=False):
     recorder, supervisor = s["recorder"], s["supervisor"]
     listed = {"recordings": recordings(s["recordings"])} if "recordings" in s else {}   # only when it changed
     return {
@@ -116,8 +145,9 @@ def clean(s):
         "states": [{"device": number(d["device"]), "name": name(d["name"]), "state": one_of(d["state"], CONDITIONS)}
                    for d in s["states"][:16]],
         "signals": [signal(g) for g in s["signals"][:32]],
-        # The web page cannot command anything, whatever the gateway allows locally.
-        "supervisor": {"up": True, "fault_injection": False, "load_remaining_ms": 0}
+        # Fault buttons show on the web only when this bridge may pass them on and the gateway allows them.
+        "supervisor": {"up": True, "fault_injection": commands and flag(supervisor["fault_injection"]),
+                       "load_remaining_ms": number(supervisor["load_remaining_ms"])}
                       if flag(supervisor["up"]) else {"up": False},
         "services": [{"name": name(p["name"]), "state": one_of(p["state"], ("healthy", "starting", "down")),
                       "priority": number(p["priority"]), "restarts": number(p["restarts"]),
@@ -150,26 +180,44 @@ def usable_offer(sdp):
     return "\n".join(kept)
 
 
-# ---- the gateway, read like any viewer (loopback, viewer key)
+# ---- the gateway, read like any viewer (loopback, viewer key); faults go through an operator session
+
+ORIGIN = {"Origin": "http://%s:%d" % GATEWAY}
+
 
 class Gateway:
     def __init__(self, key: str):
-        self.key, self.cookie, self.lock = key, "", threading.Lock()
+        self.key, self.cookie, self.csrf, self.lock = key, "", "", threading.Lock()
 
     def sign_in(self, stale: str) -> str:
         with self.lock:                     # one session shared by all viewers: the gateway keeps few
             if self.cookie == stale:
                 connection = http.client.HTTPConnection(*GATEWAY, timeout=5)
                 connection.request("POST", "/api/session", json.dumps({"key": self.key}),
-                                   {"Content-Type": "application/json", "Origin": "http://%s:%d" % GATEWAY})
+                                   {"Content-Type": "application/json", **ORIGIN})
                 response = connection.getresponse()
-                response.read()
+                body = response.read(4096)
                 cookie = (response.getheader("Set-Cookie") or "").split(";")[0]
                 connection.close()
                 if response.status != 200 or not cookie:
                     raise OSError(f"gateway sign-in answered {response.status}")
-                self.cookie = cookie
+                self.cookie, self.csrf = cookie, json.loads(body).get("csrf", "")
             return self.cookie
+
+    def fault(self, fault: dict) -> int:
+        """Posts one checked fault command; returns the gateway's status code."""
+        cookie = self.cookie or self.sign_in("")
+        for _ in range(2):
+            connection = http.client.HTTPConnection(*GATEWAY, timeout=5)
+            connection.request("POST", "/api/fault", json.dumps(fault), {
+                "Content-Type": "application/json", "Cookie": cookie, "X-MedDesk-CSRF": self.csrf, **ORIGIN})
+            response = connection.getresponse()
+            response.read(4096)
+            connection.close()
+            if response.status != 401:
+                return response.status
+            cookie = self.sign_in(cookie)
+        return response.status
 
     def events(self):
         cookie = self.cookie or self.sign_in("")
@@ -186,6 +234,25 @@ class Gateway:
         while line := response.readline():
             if line.startswith(b"data: "):
                 yield json.loads(line[6:])
+
+
+class FaultGate:
+    """Passes viewers' fault commands to the gateway, one at a time and no faster than FAULT_GAP_S."""
+    def __init__(self, operator: Gateway):
+        self.operator, self.lock, self.last, self.last_network = operator, threading.Lock(), 0.0, -NETWORK_GAP_S
+
+    def run(self, fault: dict) -> int:
+        with self.lock:
+            now = time.monotonic()
+            if now - self.last < FAULT_GAP_S:
+                return 429
+            if fault["action"] == "network" and now - self.last_network < NETWORK_GAP_S:
+                return 409
+            self.last = now
+            status = self.operator.fault(fault)
+            if fault["action"] == "network" and status == 202:
+                self.last_network = now
+            return status
 
 
 # ---- the web service, which only introduces viewers to the gateway
@@ -231,7 +298,31 @@ def read_block(stream) -> str:
     raise OSError("rtcpeer ended before answering")
 
 
-def serve(offer: dict, args, service: Service, gateway: Gateway, slots: threading.Semaphore) -> None:
+def listen(peer, send, gate) -> None:
+    """Reads what one viewer sends (rtcpeer prints it as "msg <text>") and answers each fault command."""
+    try:
+        for line in peer.stdout:
+            if not line.startswith("msg "):
+                continue
+            try:
+                ident, fault = fault_command(line[4:].strip())
+            except (ValueError, TypeError):
+                log("viewer: a message that is not a fault command was ignored")
+                continue
+            if gate is None:
+                status = 403
+            else:
+                try:
+                    status = gate.run(fault)
+                except (OSError, http.client.HTTPException, ValueError):
+                    status = 503
+            log(f"viewer fault {fault['action']} {fault.get('service', '')} -> {status}".replace("  ", " "))
+            send({"fault_reply": {"id": ident, "status": status}})
+    except (OSError, ValueError):
+        pass                                # the viewer left: serve() cleans up
+
+
+def serve(offer: dict, args, service: Service, gateway: Gateway, gate, slots: threading.Semaphore) -> None:
     peer = None
     try:
         sdp = usable_offer(offer["sdp"])
@@ -247,15 +338,22 @@ def serve(offer: dict, args, service: Service, gateway: Gateway, slots: threadin
             if not line and peer.poll() is not None:
                 return                      # rtcpeer already said why
         log("viewer connected")
+        writing = threading.Lock()          # snapshots and fault replies share the pipe
+
+        def send(message: dict) -> None:
+            with writing:
+                peer.stdin.write(json.dumps(message, separators=(",", ":")) + "\n")
+                peer.stdin.flush()
+
+        threading.Thread(target=listen, args=(peer, send, gate), daemon=True).start()
         listed = None
         for count, snapshot in enumerate(gateway.events()):
-            shown = clean(snapshot)
+            shown = clean(snapshot, gate is not None)
             if "recordings" in shown:
                 listed = shown["recordings"]
             elif listed and count % 100 == 0:       # a viewer that fell behind may have missed the change
                 shown["recordings"] = listed
-            peer.stdin.write(json.dumps(shown, separators=(",", ":")) + "\n")
-            peer.stdin.flush()
+            send(shown)
     except BrokenPipeError:
         log("viewer disconnected")
     except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError) as error:
@@ -278,6 +376,7 @@ def main() -> None:
     parser.add_argument("--secret-file", required=True)
     parser.add_argument("--key-file", required=True)
     parser.add_argument("--peer", required=True)
+    parser.add_argument("--operator-key-file", help="lets web viewers send fault commands (operator buttons)")
     parser.add_argument("--stun", default="stun:stun.cloudflare.com:3478")
     parser.add_argument("--interval", type=float, default=10.0, help="seconds between questions to the web service")
     parser.add_argument("--uid", type=int, default=3998)
@@ -288,11 +387,17 @@ def main() -> None:
         secret = f.read().strip().encode()
     with open(args.key_file) as f:
         key = f.read().strip()
+    operator_key = None
+    if args.operator_key_file:
+        with open(args.operator_key_file) as f:
+            operator_key = f.read().strip()
     if os.getuid() == 0:        # root was only needed to read the two secrets
         os.setgid(args.uid)
         os.setuid(args.uid)
 
     service, gateway = Service(args.url, secret), Gateway(key)
+    gate = FaultGate(Gateway(operator_key)) if operator_key else None
+    log("web viewers may send fault commands" if gate else "web viewers can only watch")
     slots = threading.Semaphore(MAX_VIEWERS)
     reported, delay = None, args.interval
     while True:
@@ -302,7 +407,7 @@ def main() -> None:
             delay = args.interval
             offer, more = reply.get("offer"), bool(reply.get("more"))
             if offer and slots.acquire(blocking=False):
-                threading.Thread(target=serve, args=(offer, args, service, gateway, slots), daemon=True).start()
+                threading.Thread(target=serve, args=(offer, args, service, gateway, gate, slots), daemon=True).start()
             elif offer:
                 log("too many viewers: one was not answered")
             if reported != "ok":

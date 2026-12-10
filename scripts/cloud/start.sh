@@ -15,6 +15,7 @@ if [ -f build/rtcpeer ]; then
     sudo sh -c "rm -f $PEER && cp build/rtcpeer $PEER && chown root:root $PEER && chmod 755 $PEER" || exit 1
 fi
 sudo sh -c "nohup python3 cloud/bridge.py --url '$1' --secret-file cloud/ingest.secret \
-    --key-file data/secrets/viewer.key --peer $PEER </dev/null >cloud/bridge.log 2>&1 &"
+    --key-file data/secrets/viewer.key --operator-key-file data/secrets/operator.key \
+    --peer $PEER </dev/null >cloud/bridge.log 2>&1 &"
 sleep 5
 cat cloud/bridge.log

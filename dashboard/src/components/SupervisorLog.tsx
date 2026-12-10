@@ -20,7 +20,10 @@ const clock = (at: number) =>
  */
 export function SupervisorLog({ snapshot, link }: { snapshot: Snapshot | null; link: Link }) {
   const [entries, setEntries] = useState<Entry[]>([]);
-  const box = useRef<HTMLOListElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  // The newest line stays in view, as in a terminal, unless the reader has scrolled up to read older ones.
+  const pinned = useRef(true);
+  const shown = entries.length > 0;
   const log = snapshot?.log;
 
   useEffect(() => {
@@ -38,27 +41,45 @@ export function SupervisorLog({ snapshot, link }: { snapshot: Snapshot | null; l
 
   useEffect(() => {
     const el = box.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (el && pinned.current) el.scrollTop = el.scrollHeight;
   }, [entries]);
 
+  // A box that changes size (a narrower window, a taller column) keeps showing the newest line.
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => { if (pinned.current) el.scrollTop = el.scrollHeight; });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [shown]);
+
+  const onScroll = () => {
+    const el = box.current;
+    if (el) pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 4;
+  };
+
   return (
-    <section className="panel">
+    <section className="panel supervisor">
       <header>
         <h2>Supervisor log</h2>
         <span className="source">{link === "live" ? "live from the gateway" : "not current"}</span>
       </header>
       <p className="caption">
-        What QNX and the MedDesk supervisor do to recover: a process the kernel reports dead, its replacement
-        started and its first heartbeat, the network stack brought back without a reboot.
+        How the system recovers, as the supervisor logs it. On QNX the USB driver and the network stack are ordinary
+        processes, so they restart without a reboot.
       </p>
-      {entries.length ? (
-        <ol className="terminal" ref={box} role="log" aria-label="Supervisor log, oldest first" tabIndex={0}>
-          {entries.map((e) => (
-            <li key={e.seq} data-tone={BAD.test(e.text) ? "bad" : GOOD.test(e.text) ? "ok" : undefined}>
-              <time dateTime={new Date(e.at).toISOString()}>{clock(e.at)}</time> {e.text}
-            </li>
-          ))}
-        </ol>
+      {shown ? (
+        // The log role sits on the scrolling box; the lines inside stay a list.
+        <div className="terminal" ref={box} role="log" aria-label="Supervisor log, oldest first" tabIndex={0}
+          onScroll={onScroll}>
+          <ol>
+            {entries.map((e) => (
+              <li key={e.seq} data-tone={BAD.test(e.text) ? "bad" : GOOD.test(e.text) ? "ok" : undefined}>
+                <time dateTime={new Date(e.at).toISOString()}>{clock(e.at)}</time> {e.text}
+              </li>
+            ))}
+          </ol>
+        </div>
       ) : (
         <p className="caption">{link === "live" ? "Nothing logged yet." : "Waiting for the gateway."}</p>
       )}
