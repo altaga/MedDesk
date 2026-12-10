@@ -15,6 +15,13 @@ that sends foreign lines or nothing for 5 s is released. The port in use is mark
 `/tmp/meddesk-serial-<port>.lock` (owner pid), so the SpO₂ adapter never reads it at the same time.
 A fixed path (`--serial /dev/serusb1`) still works.
 
+The port it identified is remembered in `/tmp/meddesk-serial-<adapter>.last` and tried first after a restart, so
+the two adapters do not first probe each other's port (each wrong guess cost seconds). After a USB driver restart
+the ports come back one by one, so an adapter waits up to 2 s for its remembered port before probing the others;
+a remembered port that sends no byte within 1.5 s of being opened is opened again. The hint is dropped as soon as
+the port turns out to belong to another instrument. Measured on the Pi with both boards plugged in: after a
+USB driver kill both are back in 3.2–3.5 s (3 to 11 s before the hint); after an adapter kill, 2.4–2.9 s.
+
 ESP32 boards wire the bridge's DTR and RTS to the chip's reset: on the Pi (devc-serusb, cp210x) both lines must be
 high or the ESP32 stays in reset. The adapter raises them when it opens the port.
 

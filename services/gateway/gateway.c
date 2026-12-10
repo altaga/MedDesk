@@ -431,6 +431,9 @@ static void fault(int fd, const request_t *r, role_t role)
         ok = !f[1].seen && f[2].seen && seconds >= 1 && seconds <= 60;
         cmd.kind = MD_FAULT_LOAD;
         cmd.seconds = (uint32_t)seconds;
+    } else if (ok && !strcmp(action, "network")) {
+        ok = !f[1].seen && !f[2].seen;
+        cmd.kind = MD_FAULT_NETWORK;
     } else if (ok && (!strcmp(action, "kill") || !strcmp(action, "freeze"))) {
         ok = f[1].seen && !f[2].seen && service[0];
         cmd.kind = !strcmp(action, "kill") ? MD_FAULT_KILL : MD_FAULT_FREEZE;

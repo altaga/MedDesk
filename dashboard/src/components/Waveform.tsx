@@ -3,11 +3,12 @@ import { CLOUD } from "../config";
 import { WINDOW_MS, type WaveStore } from "../waveStore";
 
 /**
- * `ecg` is in millivolts and carries a 1 mV bar. `pleth` has no unit: it fills the height with what the
+ * `ecg` is in millivolts and carries a scale bar (1, 0.5, 0.25 or 0.1 mV). `pleth` has no unit: it fills the height with what the
  * sensor sent. Samples further apart than `gapMs` are not joined: a gap must look like a gap.
  */
 const CURVES = {
-  ecg: { gapMs: 60, low: -0.5, high: 1.5, minSpan: 0, millivolts: true },
+  // At least 0.5 mV high (-0.125 to 0.375 mV): the dry electrodes give small beats. A larger beat widens it.
+  ecg: { gapMs: 60, low: -0.125, high: 0.375, minSpan: 0, millivolts: true },
   pleth: { gapMs: 200, low: Infinity, high: -Infinity, minSpan: 20, millivolts: false },
 };
 /** The trace runs slightly behind so that batches arrive before they are due on screen. */
@@ -62,17 +63,19 @@ export function Waveform({ store, label, curve }: { store: WaveStore; label: str
       }
       const scale = (height - 12) / (high - low);
       if (shape.millivolts && store.samples.length) {
-        // A 1 mV bar: the vertical scale follows the data, so its size has to be on screen.
+        // A scale bar: the vertical scale follows the data, so its size has to be on screen. The largest
+        // round value that fits.
+        const mv = [1, 0.5, 0.25, 0.1].find((m) => m * scale <= height - 16) ?? 0.1;
         context.strokeStyle = style.color;
         context.fillStyle = style.color;
         context.lineWidth = 2;
         context.beginPath();
         context.moveTo(5, 8);
-        context.lineTo(5, 8 + scale);
+        context.lineTo(5, 8 + mv * scale);
         context.stroke();
         context.font = "12px system-ui, sans-serif";
         context.textBaseline = "middle";
-        context.fillText("1 mV", 11, 8 + scale / 2);
+        context.fillText(`${mv} mV`, 11, 8 + (mv * scale) / 2);
       }
       const elapsed = reduced.matches ? 0 : Math.min(performance.now() - store.receivedAt, COAST_MS) - DELAY_MS;
       const end = store.serverNow + elapsed;

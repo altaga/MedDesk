@@ -12,6 +12,7 @@ export type InstrumentId = Instrument["id"];
 
 const PROCESS_NAMES: Record<string, string> = {
   recorder: "Recorder",
+  usbserial: "USB serial driver",
   ecg: "ECG adapter",
   spo2: "SpO₂ adapter",
   accel: "Motion adapter",

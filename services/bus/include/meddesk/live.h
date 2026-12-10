@@ -9,6 +9,8 @@
 #define MD_LIVE_SIGNALS 16
 #define MD_LIVE_WAVE 256            /* waveform samples per reply */
 #define MD_STATUS_SERVICES 8
+#define MD_STATUS_LOG 32            /* newest supervisor log lines per status reply */
+#define MD_STATUS_LOG_TEXT 100
 #define MD_RECORDINGS 64            /* newest recordings per reply */
 #define MD_RECORDING_ID 40
 
@@ -75,18 +77,29 @@ typedef struct md_status_service {
     double last_recovery_ms;        /* death to healthy again, negative if never restarted */
 } md_status_service_t;
 
+/* What the supervisor did, for the dashboard's log. Oldest first; seq grows by one per line. */
+typedef struct md_status_log {
+    uint64_t t_ns;                  /* md_now_ns() when it happened */
+    uint32_t seq;
+    char text[MD_STATUS_LOG_TEXT];
+} md_status_log_t;
+
 typedef struct md_status_reply {
     uint64_t now_ns;
     uint64_t load_until_ns;         /* end of a running load test, 0 if none */
     uint32_t nservices;
     uint32_t fault_injection;       /* 1 if the supervisor accepts fault commands */
     md_status_service_t service[MD_STATUS_SERVICES];
+    uint32_t nlog;
+    uint32_t reserved;
+    md_status_log_t log[MD_STATUS_LOG];
 } md_status_reply_t;
 
 typedef enum md_fault_kind {
     MD_FAULT_KILL = 1,              /* SIGKILL a service */
     MD_FAULT_FREEZE = 2,            /* SIGSTOP a service: detected through missing heartbeats */
-    MD_FAULT_LOAD = 3               /* run a bounded CPU load below every MedDesk service */
+    MD_FAULT_LOAD = 3,              /* run a bounded CPU load below every MedDesk service */
+    MD_FAULT_NETWORK = 4            /* kill the network stack and start it again, without rebooting */
 } md_fault_kind_t;
 
 typedef struct md_fault {

@@ -8,6 +8,7 @@ import { Overview } from "./components/Overview";
 import { Recordings } from "./components/Recordings";
 import { Status } from "./components/Status";
 import { Streams } from "./components/Streams";
+import { SupervisorLog } from "./components/SupervisorLog";
 import { Events, Processes } from "./components/System";
 import { useEvents } from "./useEvents";
 import { useHistory } from "./useHistory";
@@ -94,6 +95,7 @@ function Dashboard({ session, onSignedOut }: { session: Session; onSignedOut: ()
       <main className="board" id="readings" tabIndex={-1}>
         <div className="column">
           <Streams snapshot={snapshot} waves={waves} history={history} />
+          <SupervisorLog snapshot={snapshot} link={link} />
           <Processes snapshot={snapshot} />
         </div>
         <div className="column">

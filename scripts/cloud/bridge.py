@@ -91,6 +91,17 @@ def curve(c):
     return {"reset": flag(c["reset"]), "samples": [[number(t), number_or_null(v)] for t, v in c["samples"][-MAX_SAMPLES:]]}
 
 
+def text(t):
+    """A supervisor log line: printable ASCII, at most 100 characters."""
+    if not isinstance(t, str):
+        raise ValueError("text")
+    return "".join(c for c in t[:100] if " " <= c <= "~" and c not in "\"\\")
+
+
+def log_line(l):
+    return {"seq": number(l["seq"]), "ago_ms": number(l["ago_ms"]), "text": text(l["text"])}
+
+
 def clean(s):
     recorder, supervisor = s["recorder"], s["supervisor"]
     listed = {"recordings": recordings(s["recordings"])} if "recordings" in s else {}   # only when it changed
@@ -111,6 +122,7 @@ def clean(s):
         "services": [{"name": name(p["name"]), "state": one_of(p["state"], ("healthy", "starting", "down")),
                       "priority": number(p["priority"]), "restarts": number(p["restarts"]),
                       "last_recovery_ms": number_or_null(p["last_recovery_ms"])} for p in s["services"][:16]],
+        "log": [log_line(l) for l in s.get("log", [])[-32:]],
         "ecg": curve(s["ecg"]),
         "pleth": curve(s["pleth"]),
     }

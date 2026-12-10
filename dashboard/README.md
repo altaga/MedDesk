@@ -26,12 +26,17 @@ Behaviour that matters:
   and counts how long it has been that way.
 - Each stream shows the state, restarts and last recovery time of the adapter process that owns it.
 - Heart rate and SpO₂ have a 2 minute trend of what this browser saw; gaps stay gaps. The ECG trace has
-  a 1 mV bar and is not a calibrated ECG.
+  a scale bar in mV and is not a calibrated ECG.
 - If updates stop for 1.5 s, everything is cleared and the page says nothing is current.
 - The data source ("simulator" or "instrument") is what the instrument protocol declared.
 - The gateway records only on request. The operator starts, stops and deletes recordings (delete asks
   first) on the gateway's own page; viewers and the web view only see the list.
 - "Observed changes" lists only what this browser saw; a recording on the target is the record.
+- "Supervisor log" shows, as a terminal, the supervisor's newest lines: what it did to recover from a fault. It is
+  kept across reconnections, so a network restart can be read once the page is back. The web view shows it too.
+- With fault injection on, the operator's page can kill or freeze an adapter, kill the USB serial driver, load the CPU
+  and restart the network stack (it asks first; the page loses its connection for about 30 s). The web view has no
+  such buttons.
 
 Checked with [`tests/integration/dashboard_e2e.py`](../tests/integration/dashboard_e2e.py), including
 automated accessibility rules (axe-core) in light, dark and unavailable states, and an automated pass with

@@ -1,5 +1,8 @@
 * { box-sizing: border-box; }
 
+/* Phones: no font inflation when turned sideways, and nothing under a notch or the home bar. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
 body {
   margin: 0;
   background: var(--surface);
@@ -17,7 +20,12 @@ p { margin: 0; }
 
 /* ---------- One screen: every region is a cell, separated by hairlines ---------- */
 
-body { background: var(--screen-frame); }
+body {
+  background: var(--screen-frame);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  padding-block-end: env(safe-area-inset-bottom);
+}
+figure { margin: 0; }
 
 .disclaimer {
   padding-block: 0.3rem;
@@ -213,6 +221,24 @@ th, td { padding-block: 0.4rem; padding-inline: 0 0.75rem; text-align: start; fo
 thead th { color: var(--text-muted); font-size: 0.8rem; }
 tbody tr { border-block-start: 1px solid var(--border); }
 
+/* Supervisor log: a terminal, as the supervisor wrote it. */
+.terminal {
+  margin: 0;
+  padding-block: var(--space);
+  padding-inline: calc(var(--space) * 1.5);
+  max-block-size: 16rem;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--screen-frame);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  font: 0.78rem/1.55 ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+.terminal time { color: var(--text-muted); }
+.terminal li[data-tone="bad"] { color: var(--attention); }
+.terminal li[data-tone="ok"] { color: var(--accent); }
+
 .events { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
 .events li { display: flex; gap: calc(var(--space) * 1.5); align-items: baseline; }
 .events time { color: var(--text-muted); font-size: 0.82rem; }
@@ -242,7 +268,7 @@ dialog {
 dialog::backdrop { background: color-mix(in oklab, var(--screen-frame) 75%, transparent); }
 dialog h3 { margin-block: 0 var(--space); margin-inline: 0; font-size: 1rem; }
 dialog .actions { display: flex; flex-wrap: wrap; justify-content: end; gap: var(--space); margin-block-start: calc(var(--space) * 2); }
-dialog .destructive { color: var(--attention); border-color: var(--attention); }
+dialog .destructive, .faults > .destructive { color: var(--attention); border-color: var(--attention); }
 
 button, input {
   min-block-size: 2.25rem;
@@ -253,12 +279,18 @@ button, input {
   border: 1px solid var(--border-control);
   border-radius: var(--radius-control);
 }
-button { cursor: pointer; }
-button:hover:not(:disabled, [aria-disabled="true"]) { border-color: var(--accent); color: var(--accent); }
+/* manipulation: a tap acts at once, without waiting to see if it is a double-tap zoom. */
+button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+/* Only where a pointer can hover: on a touch screen the hover look would stick after a tap. */
+@media (hover: hover) {
+  button:hover:not(:disabled, [aria-disabled="true"]) { border-color: var(--accent); color: var(--accent); }
+}
 button:disabled, button[aria-disabled="true"] { cursor: default; color: var(--text-muted); border-color: var(--border); }
 button:active:not(:disabled, [aria-disabled="true"]) { background: color-mix(in oklab, var(--accent) 14%, transparent); }
 @media (pointer: coarse) {
   button, input { min-block-size: 2.75rem; }
+  button { min-inline-size: 2.75rem; }
+  .check { min-block-size: 2.75rem; }
 }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 

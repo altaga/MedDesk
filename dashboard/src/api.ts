@@ -21,6 +21,8 @@ export interface Service {
   last_recovery_ms: number | null;
 }
 
+export interface LogLine { seq: number; ago_ms: number; text: string }
+
 export interface Curve { reset: boolean; samples: [number, number | null][] }
 
 export interface RecordingFile { id: string; started: number; seconds: number; bytes: number; active: boolean }
@@ -35,12 +37,15 @@ export interface Snapshot {
   states: { device: number; name: string; state: Condition }[];
   supervisor: { up: false } | { up: true; fault_injection: boolean; load_remaining_ms: number };
   services: Service[];
+  /** What the supervisor did recently, oldest first. `seq` grows by one per line; it starts again if the supervisor restarts. */
+  log?: LogLine[];
   ecg: Curve;
   /** Pulse oximeter curve, relative sensor units. */
   pleth: Curve;
 }
 
-export type Fault = { action: "kill" | "freeze"; service: string } | { action: "load"; seconds: number };
+export type Fault = { action: "kill" | "freeze"; service: string } | { action: "load"; seconds: number }
+  | { action: "network" };
 
 export type RecordingCommand = { action: "start" } | { action: "stop" } | { action: "delete"; id: string };
 

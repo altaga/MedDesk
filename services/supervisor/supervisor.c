@@ -2,8 +2,12 @@
  * meddesk-supervisor: starts the services listed in a configuration file, restarts any that exit
  * (reported by the kernel through waitpid) and kills any that stop sending heartbeats.
  * It answers status requests. With --fault-injection it also accepts, from the gateway it started,
- * commands that really kill or freeze a service or load the CPU, to demonstrate recovery.
+ * commands that really kill or freeze a service, load the CPU or restart the network stack, to
+ * demonstrate recovery.
  * Configuration line: <name> <priority> <executable> [args...]
+ * An executable given by absolute path is a system driver (for example /system/bin/devc-serusb): it must be
+ * owned by root and writable by nobody else, gets no --service-id and sends no heartbeats; it is restarted
+ * when it exits.
  */
 #include <errno.h>
 #include <fcntl.h>
@@ -16,6 +20,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 
 #include "meddesk/bus.h"
@@ -31,6 +36,7 @@
 #define LOAD_PRIORITY 10            /* below every service in the example configuration */
 #define LOAD_MAX_SECONDS 60
 #define READER_SERVICE "gateway"
+#define NETWORK_PRIORITY 60         /* the restart script must run whatever load is active */
 
 typedef struct service {
     char line[512];
@@ -41,7 +47,7 @@ typedef struct service {
     char id_str[8];
     pid_t pid;
     uint64_t started_ns, beat_ns, window_ns, died_ns;
-    int restarts_in_window, awaiting_beat;
+    int restarts_in_window, awaiting_beat, driver;
     unsigned restarts;
     double recovery_ms;
 } service_t;
@@ -55,6 +61,8 @@ static int fault_injection;
 static char load_path[512];
 static pid_t load_pid = -1;
 static uint64_t load_until_ns;
+static char net_path[512];
+static pid_t net_pid = -1;
 
 static void on_term(int s) { (void)s; stop = 1; }
 
@@ -91,6 +99,41 @@ static void *logger(void *arg)
     return NULL;
 }
 
+/*
+ * The newest lines of what the supervisor did, kept in memory for the dashboard. Taken after `lock` when
+ * both are needed.
+ */
+static md_status_log_t recent[MD_STATUS_LOG];
+static uint32_t recent_seq;
+static pthread_mutex_t recent_lock = PTHREAD_MUTEX_INITIALIZER;
+
+#define REPEAT_LINES 8
+#define REPEAT_NS 3000000000ull     /* a failing service is retried every second */
+
+static void remember(uint64_t t, const char *text)
+{
+    pthread_mutex_lock(&recent_lock);
+    /*
+     * A service that keeps failing (say, the gateway while the network is down) would repeat the same
+     * three lines every second and push out what matters. A line equal to a recent one is left out and
+     * the recent one takes its time; the file log keeps every line.
+     */
+    for (uint32_t back = 1; back <= REPEAT_LINES && back <= recent_seq && back <= MD_STATUS_LOG; back++) {
+        md_status_log_t *old = &recent[(recent_seq - back) % MD_STATUS_LOG];
+        if (t - old->t_ns < REPEAT_NS && !strncmp(old->text, text, sizeof old->text - 1)) {
+            old->t_ns = t;              /* the line now shows its latest occurrence */
+            pthread_mutex_unlock(&recent_lock);
+            return;
+        }
+    }
+    md_status_log_t *l = &recent[recent_seq % MD_STATUS_LOG];
+    l->t_ns = t;
+    l->seq = ++recent_seq;
+    snprintf(l->text, sizeof l->text, "%s", text);
+    l->text[strcspn(l->text, "\n")] = '\0';
+    pthread_mutex_unlock(&recent_lock);
+}
+
 static void enqueue(const char *text)
 {
     pthread_mutex_lock(&log_lock);
@@ -111,6 +154,10 @@ static void say(const char *name, const char *what, double ms)
         : snprintf(buf, sizeof buf, "%llu.%06llu supervisor %s %s %.3f ms\n", (unsigned long long)(t / 1000000000ull),
                    (unsigned long long)(t % 1000000000ull / 1000), name, what, ms);
     if (n > 0) enqueue(buf);
+    char shown[MD_STATUS_LOG_TEXT];
+    if (ms < 0) snprintf(shown, sizeof shown, "%s %s", name, what);
+    else snprintf(shown, sizeof shown, "%s %s %.3f ms", name, what, ms);
+    remember(t, shown);
 }
 
 /* Passes on what the services print, one whole line at a time. */
@@ -132,6 +179,8 @@ static void *forwarder(void *arg)
             if (line[len - 1] != '\n') line[len++] = '\n';
             line[len] = '\0';
             enqueue(line);
+            /* The network restart script reports its steps on its output. */
+            if (!strncmp(line, "network: ", 9)) remember(md_now_ns(), line);
             len = 0;
         }
     }
@@ -176,7 +225,17 @@ static void start_service(service_t *s)
     s->pid = pid;
     s->started_ns = s->beat_ns = md_now_ns();
     s->awaiting_beat = 1;
-    say(s->name, "started", -1);
+    char what[64];
+    snprintf(what, sizeof what, "started (posix_spawn, priority %d)", s->priority);
+    say(s->name, what, -1);
+    if (s->driver) {
+        /* A driver has no heartbeat: running is all the supervisor can know. */
+        s->awaiting_beat = 0;
+        if (s->died_ns) {
+            s->recovery_ms = (double)(s->started_ns - s->died_ns) / 1e6;
+            say(s->name, "driver running again after", s->recovery_ms);
+        }
+    }
 }
 
 static void *reaper(void *arg)
@@ -191,6 +250,10 @@ static void *reaper(void *arg)
         }
         uint64_t now = md_now_ns();
         pthread_mutex_lock(&lock);
+        if (p == net_pid) {
+            net_pid = -1;
+            say("network", "restart script returned", -1);
+        }
         if (p == load_pid) {
             load_pid = -1;
             load_until_ns = 0;
@@ -200,7 +263,7 @@ static void *reaper(void *arg)
             service_t *s = &svc[i];
             if (s->pid != p) continue;
             s->restarts++;
-            say(s->name, "exited", -1);
+            say(s->name, "exited (the kernel reported it through waitpid)", -1);
             s->pid = -1;
             s->died_ns = now;
             if (now - s->window_ns > LOOP_WINDOW_NS) {
@@ -231,11 +294,21 @@ static int load_config(const char *file, const char *bindir)
         char *name = strtok_r(s->line, " \t", &save);
         char *prio = strtok_r(NULL, " \t", &save);
         char *exe = strtok_r(NULL, " \t", &save);
-        if (!name || !prio || !exe || strchr(exe, '/')) goto bad;
+        if (!name || !prio || !exe) goto bad;
         snprintf(s->name, sizeof s->name, "%s", name);
         s->priority = atoi(prio);
         if (s->priority < 1 || s->priority > 63) goto bad;
-        snprintf(s->path, sizeof s->path, "%s/%s", bindir, exe);
+        if (exe[0] == '/') {
+            /* Root runs it: whoever can edit the configuration must not be able to point it elsewhere. */
+            struct stat st;
+            if (stat(exe, &st) != 0 || !S_ISREG(st.st_mode) || st.st_uid != 0 || (st.st_mode & 022)) goto bad;
+            s->driver = 1;
+            snprintf(s->path, sizeof s->path, "%s", exe);
+        } else if (strchr(exe, '/')) {
+            goto bad;
+        } else {
+            snprintf(s->path, sizeof s->path, "%s/%s", bindir, exe);
+        }
         int argc = 0;
         s->argv[argc++] = s->path;
         for (char *a; (a = strtok_r(NULL, " \t", &save)) != NULL;) {
@@ -243,8 +316,10 @@ static int load_config(const char *file, const char *bindir)
             s->argv[argc++] = a;
         }
         snprintf(s->id_str, sizeof s->id_str, "%d", nsvc);
-        s->argv[argc++] = "--service-id";
-        s->argv[argc++] = s->id_str;
+        if (!s->driver) {
+            s->argv[argc++] = "--service-id";
+            s->argv[argc++] = s->id_str;
+        }
         s->argv[argc] = NULL;
         s->pid = -1;
         s->recovery_ms = -1;
@@ -280,6 +355,11 @@ static void fill_status(md_status_reply_t *r)
         o->restarts = svc[i].restarts;
         o->last_recovery_ms = svc[i].recovery_ms;
     }
+    pthread_mutex_lock(&recent_lock);
+    uint32_t n = recent_seq < MD_STATUS_LOG ? recent_seq : MD_STATUS_LOG;
+    for (uint32_t i = 0; i < n; i++) r->log[i] = recent[(recent_seq - n + i) % MD_STATUS_LOG];
+    r->nlog = n;
+    pthread_mutex_unlock(&recent_lock);
 }
 
 static int start_load(unsigned seconds)
@@ -298,16 +378,34 @@ static int start_load(unsigned seconds)
     return 0;
 }
 
+/*
+ * Kills the network stack and starts it again, without rebooting. The script arms a reboot first and
+ * cancels it only when the network is back, so a failed restart cannot leave the board unreachable.
+ */
+static int restart_network(void)
+{
+    if (net_pid > 0) return EBUSY;
+    char *args[] = { "/bin/sh", net_path, NULL };
+    pid_t pid;
+    int rc = spawn_at(&pid, "/bin/sh", NETWORK_PRIORITY, args);
+    if (rc != 0) return rc;
+    net_pid = pid;
+    say("network", "fault injection: restart the network stack (io-sock)", -1);
+    return 0;
+}
+
 /* Returns 0 or an errno value. The caller has already checked who is asking. */
 static int run_fault(const md_fault_t *f)
 {
     if (f->kind == MD_FAULT_LOAD) return start_load(f->seconds);
+    if (f->kind == MD_FAULT_NETWORK) return restart_network();
     if (f->kind != MD_FAULT_KILL && f->kind != MD_FAULT_FREEZE) return EINVAL;
     if (!memchr(f->service, '\0', sizeof f->service)) return EINVAL;
     service_t *s = by_name(f->service);
     if (!s || !strcmp(s->name, READER_SERVICE)) return ENOENT;
     if (s->pid <= 0) return EBUSY;
-    say(s->name, f->kind == MD_FAULT_KILL ? "fault injection: kill" : "fault injection: freeze", -1);
+    if (s->driver && f->kind == MD_FAULT_FREEZE) return EINVAL;    /* no heartbeat would reveal it */
+    say(s->name, f->kind == MD_FAULT_KILL ? "fault injection: kill (SIGKILL)" : "fault injection: freeze (SIGSTOP)", -1);
     return kill(s->pid, f->kind == MD_FAULT_KILL ? SIGKILL : SIGSTOP) == 0 ? 0 : errno;
 }
 
@@ -318,7 +416,7 @@ static void alive(service_t *s, uint64_t now)
     s->awaiting_beat = 0;
     double ms = (double)(now - (s->died_ns ? s->died_ns : s->started_ns)) / 1e6;
     if (s->died_ns) s->recovery_ms = ms;
-    say(s->name, "healthy after", ms);
+    say(s->name, s->died_ns ? "healthy again, first heartbeat after" : "healthy, first heartbeat after", ms);
 }
 
 static void handle_request(const md_event_t *ev)
@@ -358,6 +456,7 @@ int main(int argc, char **argv)
         return 2;
     }
     snprintf(load_path, sizeof load_path, "%s/meddesk-load", bindir);
+    snprintf(net_path, sizeof net_path, "%s/netrestart", bindir);
     /* Supervision must keep running whatever the load, so do not depend on how we were launched. */
     struct sched_param own = { .sched_priority = OWN_PRIORITY };
     int perr = pthread_setschedparam(pthread_self(), SCHED_RR, &own);
@@ -411,8 +510,8 @@ int main(int argc, char **argv)
         }
         for (int i = 0; i < nsvc && !stop; i++) {
             service_t *s = &svc[i];
-            if (s->pid > 0 && now > s->started_ns + START_GRACE_NS && now > s->beat_ns + HANG_NS) {
-                say(s->name, "stopped sending heartbeats, killing", -1);
+            if (s->pid > 0 && !s->driver && now > s->started_ns + START_GRACE_NS && now > s->beat_ns + HANG_NS) {
+                say(s->name, "sent no heartbeat for 2 s: killing it (SIGKILL)", -1);
                 s->beat_ns = now;
                 kill(s->pid, SIGKILL);              /* the reaper restarts it */
             } else if (s->pid < 0 && now > s->died_ns + 1000000000ull) {

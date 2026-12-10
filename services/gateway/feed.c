@@ -269,6 +269,32 @@ static void put_services(out_t *o, uint64_t now)
     put(o, "]");
 }
 
+/* Text from our own supervisor: printable ASCII only, quotes and backslashes dropped. */
+static void put_text(out_t *o, const char *text, size_t max)
+{
+    put(o, "\"");
+    for (size_t i = 0; i < max && text[i]; i++) {
+        char c = text[i];
+        if (c >= 0x20 && c < 0x7f && c != '"' && c != '\\') put(o, "%c", c);
+    }
+    put(o, "\"");
+}
+
+/* What the supervisor did recently, oldest first, with how long ago. */
+static void put_log(out_t *o, uint64_t now)
+{
+    if (!supervisor_up) return;
+    put(o, ",\"log\":[");
+    for (uint32_t i = 0; i < status.nlog && i < MD_STATUS_LOG; i++) {
+        const md_status_log_t *l = &status.log[i];
+        put(o, "%s{\"seq\":%u,\"ago_ms\":%.0f,\"text\":", i ? "," : "", l->seq,
+            now > l->t_ns ? (double)(now - l->t_ns) / 1e6 : 0.0);
+        put_text(o, l->text, sizeof l->text);
+        put(o, "}");
+    }
+    put(o, "]");
+}
+
 static void put_recordings(out_t *o, uint64_t *listed)
 {
     if (!recorder_up || *listed == recordings_generation) return;
@@ -306,6 +332,7 @@ size_t feed_json(char *out, size_t size, uint64_t *cursor, unsigned backlog, uin
     put(&o, "{\"now_ms\":%.1f,", (double)now / 1e6);
     put_recorder(&o, now);
     put_services(&o, now);
+    put_log(&o, now);
     put_recordings(&o, listed);
 
     uint64_t oldest = wave_head > WAVE_RING ? wave_head - WAVE_RING : 0;

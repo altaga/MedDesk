@@ -86,7 +86,7 @@ export function Streams({ snapshot, waves, history }: { snapshot: Snapshot | nul
             <Waveform curve="ecg" store={waves.ecg} label={`ECG waveform, last 6 seconds: ${beating ? "receiving" : "not current"}`} />
             {!beating && <p className="veil">{heart === "ok" ? "Waiting for ECG data…" : CONDITIONS[heart].word}</p>}
           </div>
-          <p className="caption">Last 6 s · vertical lines every 1 s · bar marks 1 mV · not a calibrated ECG</p>
+          <p className="caption">Last 6 s · vertical lines every 1 s · bar shows the mV scale · not a calibrated ECG</p>
         </div>
         <div className="numeric">
           <Value param="HR" unit="bpm" text={whole(rate?.value)} />
