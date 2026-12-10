@@ -102,9 +102,12 @@ function Dashboard({ session, onSignedOut }: { session: Session; onSignedOut: ()
           <Processes session={session} snapshot={snapshot} sendFault={sendFault} />
           <SupervisorLog snapshot={snapshot} link={link} />
         </div>
-        <div className="column more">
-          <Recordings session={session} snapshot={snapshot} />
-        </div>
+        {/* Recordings are started, stopped and deleted on the gateway's own page; the web view leaves them out. */}
+        {!CLOUD && (
+          <div className="column more">
+            <Recordings session={session} snapshot={snapshot} />
+          </div>
+        )}
       </main>
     </>
   );

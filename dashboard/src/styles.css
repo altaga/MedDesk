@@ -262,7 +262,8 @@ tbody tr { border-block-start: 1px solid var(--border); }
 @media (width > 60rem) {
   .board > .side { grid-template-rows: auto 1fr; }
   .supervisor { grid-template-rows: auto auto 1fr; }
-  .supervisor .terminal { max-block-size: none; contain: size; contain-intrinsic-block-size: 12.5rem; }
+  /* Never taller than the window, so the newest lines and the scroll bar are always within reach. */
+  .supervisor .terminal { max-block-size: 70dvh; contain: size; contain-intrinsic-block-size: 12.5rem; }
 }
 
 .recording-list { max-block-size: 18rem; overflow-y: auto; border-block: 1px solid var(--border); }
