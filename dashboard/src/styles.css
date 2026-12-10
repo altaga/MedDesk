@@ -362,8 +362,6 @@ button.primary:is(:disabled, [aria-disabled="true"]) { background: transparent; 
   font-weight: 400;
   white-space: nowrap;
 }
-.faults .actions { display: flex; flex-wrap: wrap; gap: var(--space); }
-.faults .actions button { flex: 1 1 12rem; }
 .faults .message { min-block-size: 0; color: var(--text-muted); }
 
 /* ---------- Sign-in ---------- */

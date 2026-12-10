@@ -6,12 +6,13 @@ import { formatMs } from "../format";
 import type { SendFault } from "../useLive";
 import { Status } from "./Status";
 
-const LOAD_SECONDS = 20;
 /** How long a row stays marked after its process was restarted. */
 const RESTARTED_MS = 6000;
 
-/** Instruments first: they are what a demonstration breaks. Then the driver they need, then the rest. */
-const ORDER = ["ecg", "spo2", "accel", "usbserial", "recorder", "gateway"];
+/** Instruments first: they are what a demonstration breaks. Then the driver they need, then the gateway. */
+const ORDER = ["ecg", "spo2", "accel", "usbserial", "gateway"];
+/** Supervised but not shown: the recorder only matters when recording, which this page does not show. */
+const HIDDEN = new Set(["recorder"]);
 /** What can be done to each process. A driver sends no heartbeats, so a frozen one would go unseen. */
 const ACTIONS: Record<string, { kill: boolean; freeze: boolean }> = {
   ecg: { kill: true, freeze: true },
@@ -27,7 +28,7 @@ const rank = (name: string) => {
 
 function explain(error: unknown): string {
   if (!(error instanceof ApiError)) return "The gateway did not answer. Check the connection and try again.";
-  if (error.status === 409) return "That process is not running right now, or a load test or network restart is already active.";
+  if (error.status === 409) return "That process is not running right now. Wait for it to come back and try again.";
   if (error.status === 429) return "Too many requests. Wait a moment and try again.";
   if (error.status === 401 || error.status === 403) return "This session is not allowed to do that. Sign in again.";
   if (error.status === 503 || error.status === 504) return "The gateway did not answer. Wait for the connection and try again.";
@@ -77,12 +78,10 @@ export function Processes({ session, snapshot, sendFault }:
   { session: Session; snapshot: Snapshot | null; sendFault: SendFault }) {
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
-  const [asking, setAsking] = useState(false);
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => { if (asking) dialog.current?.showModal(); }, [asking]);
 
   const supervisor = snapshot?.supervisor;
-  const services = supervisor?.up ? [...snapshot!.services].sort((a, b) => rank(a.name) - rank(b.name)) : undefined;
+  const services = supervisor?.up
+    ? snapshot!.services.filter((s) => !HIDDEN.has(s.name)).sort((a, b) => rank(a.name) - rank(b.name)) : undefined;
   const restarted = useRestarted(supervisor?.up ? snapshot!.services : undefined);
   const faults = (CLOUD || session.role === "operator") && !!supervisor?.up && supervisor.fault_injection;
 
@@ -101,7 +100,6 @@ export function Processes({ session, snapshot, sendFault }:
     }
   };
 
-  const load = supervisor?.up ? Math.ceil(supervisor.load_remaining_ms / 1000) : 0;
   return (
     <section className="panel faults">
       <header>
@@ -167,34 +165,7 @@ export function Processes({ session, snapshot, sendFault }:
           {!snapshot ? "Shown once the gateway answers." : "Process status is not available."}
         </p>
       )}
-      {faults && (
-        <>
-          <div className="actions">
-            <button type="button" aria-disabled={pending || load > 0}
-              onClick={() => run(pending || load > 0, { action: "load", seconds: LOAD_SECONDS }, "CPU load started at")}>
-              {load > 0 ? `CPU load running, ${load} s left` : `Load every CPU core for ${LOAD_SECONDS} s`}
-            </button>
-            <button type="button" className="destructive" aria-disabled={pending}
-              onClick={() => { if (!pending) setAsking(true); }}>
-              Restart the network stack
-            </button>
-          </div>
-          <p className="message" role="status">{message}</p>
-          <dialog ref={dialog} aria-labelledby="network-title" onClose={() => setAsking(false)}>
-            <h3 id="network-title">Restart the network stack?</h3>
-            <p>The gateway kills its network stack and Wi-Fi driver, waits 5 s and starts them again. USB
-              instruments keep recording; the motion sensor and this page lose their connection for about 30 s.</p>
-            <p>If the network has not come back within 2 minutes, the gateway reboots.</p>
-            <div className="actions">
-              <button type="button" autoFocus onClick={() => dialog.current?.close()}>Cancel</button>
-              <button type="button" className="destructive" onClick={() => {
-                dialog.current?.close();
-                void run(false, { action: "network" }, "Network stack restart started at");
-              }}>Restart the network</button>
-            </div>
-          </dialog>
-        </>
-      )}
+      {faults && <p className="message" role="status">{message}</p>}
     </section>
   );
 }

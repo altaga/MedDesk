@@ -201,7 +201,7 @@ with sync_playwright() as p:
             reached.append(page.evaluate("() => (document.activeElement.textContent || '').trim()"))
             outline = page.evaluate("() => getComputedStyle(document.activeElement).outlineStyle")
             assert outline != "none", f"no focus ring on {reached[-1]!r}"
-        for name in ("Sign out", "Kill the ECG adapter", "Freeze the SpO₂ adapter", "Load every CPU core for 20 s"):
+        for name in ("Sign out", "Kill the ECG adapter", "Freeze the SpO₂ adapter", "Kill the USB serial driver"):
             assert name in reached, f"{name!r} not reachable with Tab: {reached}"
     step("keyboard reaches every control, with a visible focus ring", keyboard)
 
@@ -235,19 +235,6 @@ with sync_playwright() as p:
         expect(panel(page, "SpO₂").locator("header")).to_contain_text("OK", timeout=15000)
     step("hung SpO2 adapter is detected and replaced", freeze_spo2)
 
-    def load():
-        page.get_by_role("button", name="Load every CPU core").click()
-        expect(page.get_by_role("button", name=re.compile("CPU load running"))).to_be_visible(timeout=3000)
-        for _ in range(8):
-            time.sleep(1)
-            for title in ("ECG", "SpO₂"):
-                expect(panel(page, title).locator("header")).to_contain_text("OK", timeout=500)
-            expect(page.get_by_text("Connected", exact=True)).to_be_visible(timeout=500)
-        page.get_by_role("button", name="Kill the ECG adapter").click()
-        time.sleep(4)
-        expect(panel(page, "ECG").locator("header")).to_contain_text("OK", timeout=5000)
-        page.screenshot(path=str(shots / "under-load.png"), full_page=True)
-    step("streams and dashboard stay live under CPU load, including a restart", load)
 
     def silence():
         sim.kill()
