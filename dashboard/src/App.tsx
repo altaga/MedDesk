@@ -9,8 +9,6 @@ import { Recordings } from "./components/Recordings";
 import { Status } from "./components/Status";
 import { Streams } from "./components/Streams";
 import { SupervisorLog } from "./components/SupervisorLog";
-import { Events } from "./components/System";
-import { useEvents } from "./useEvents";
 import { useHistory } from "./useHistory";
 import { useLive } from "./useLive";
 import { conditionOf, INSTRUMENTS, isFault } from "./instruments";
@@ -47,7 +45,6 @@ export function App() {
 
 function Dashboard({ session, onSignedOut }: { session: Session; onSignedOut: () => void }) {
   const { snapshot, link, waves, notice, sendFault } = useLive(session, onSignedOut);
-  const entries = useEvents(snapshot, link);
   const history = useHistory(snapshot);
   const [problem, setProblem] = useState("");
 
@@ -107,7 +104,6 @@ function Dashboard({ session, onSignedOut }: { session: Session; onSignedOut: ()
         </div>
         <div className="column more">
           <Recordings session={session} snapshot={snapshot} />
-          <Events entries={entries} />
         </div>
       </main>
     </>

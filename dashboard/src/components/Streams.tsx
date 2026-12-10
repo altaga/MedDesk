@@ -1,6 +1,6 @@
 import type { Snapshot } from "../api";
 import { conditionOf, CONDITIONS, hintOf, instrumentState, INSTRUMENTS, isFault, signalOf, sourceOf, type Instrument } from "../instruments";
-import { formatMs } from "../useEvents";
+import { formatMs } from "../format";
 import type { History } from "../useHistory";
 import type { Link } from "../useLive";
 import type { Waves } from "../waveStore";

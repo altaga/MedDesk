@@ -81,8 +81,17 @@ def panel(page, title):
     return page.locator("section.panel").filter(has=page.get_by_role("heading", name=title, exact=True))
 
 
-def events(page):
-    return page.locator(".events")
+def now_iso(page):
+    """The browser's clock, 1 s back: supervisor log lines get their time from the browser, give or take."""
+    return page.evaluate("() => new Date(Date.now() - 1000).toISOString()")
+
+
+def logged(page, pattern, since, timeout):
+    """Waits for a supervisor log line that matches pattern and is not older than since."""
+    page.wait_for_function(
+        """([pattern, since]) => [...document.querySelectorAll('.terminal li')].some(li =>
+             li.querySelector('time').dateTime >= since && new RegExp(pattern).test(li.textContent))""",
+        arg=[pattern, since], timeout=timeout)
 
 
 def accessibility(page, label):
@@ -199,25 +208,28 @@ with sync_playwright() as p:
     def keyboard_fault():
         button = page.get_by_role("button", name="Kill the SpO₂ adapter")
         button.focus()
+        since = now_iso(page)
         page.keyboard.press("Enter")
         expect(page.locator(".faults .message")).to_contain_text("Killed the SpO₂ adapter")
-        expect(events(page)).to_contain_text("SpO₂ adapter healthy again after", timeout=10000)
+        logged(page, "spo2 healthy again, first heartbeat after", since, 10000)
         expect(button).to_be_focused()
     step("a fault triggered from the keyboard keeps focus on its button", keyboard_fault)
 
     def kill_ecg():
+        since = now_iso(page)
         page.get_by_role("button", name="Kill the ECG adapter").click()
-        expect(events(page)).to_contain_text("ECG adapter healthy again after", timeout=10000)
+        logged(page, "ecg healthy again, first heartbeat after", since, 10000)
         time.sleep(4)               # longer than the staleness limits: this is new data, not the last value
         expect(panel(page, "ECG").locator("header")).to_contain_text("OK", timeout=10000)
         expect(panel(page, "SpO₂").locator("header")).to_contain_text("OK")
     step("killed ECG adapter comes back while SpO2 keeps receiving", kill_ecg)
 
     def freeze_spo2():
+        since = now_iso(page)
         page.get_by_role("button", name="Freeze the SpO₂ adapter").click()
         # The supervisor notices the missing heartbeats, kills the hung process and starts a new one.
-        expect(events(page)).to_contain_text("SpO₂ adapter stopped", timeout=8000)
-        expect(events(page)).to_contain_text("SpO₂ adapter healthy again after", timeout=8000)
+        logged(page, "spo2 sent no heartbeat", since, 8000)
+        logged(page, "spo2 healthy again, first heartbeat after", since, 8000)
         expect(panel(page, "ECG").locator("header")).to_contain_text("OK")
         time.sleep(5)
         expect(panel(page, "SpO₂").locator("header")).to_contain_text("OK", timeout=15000)

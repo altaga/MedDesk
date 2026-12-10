@@ -31,7 +31,6 @@ Behaviour that matters:
 - The data source ("simulator" or "instrument") is what the instrument protocol declared.
 - The gateway records only on request. The operator starts, stops and deletes recordings (delete asks
   first) on the gateway's own page; viewers and the web view only see the list.
-- "Observed changes" lists only what this browser saw; a recording on the target is the record.
 - "Supervisor log" shows, as a terminal, the supervisor's newest lines: what it did to recover from a fault. It is
   kept across reconnections, so a network restart can be read once the page is back. The web view shows it too.
 - With fault injection on, the operator's page can kill or freeze an adapter and kill the USB serial driver from that

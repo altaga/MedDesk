@@ -99,9 +99,9 @@ figure { margin: 0; }
 .facts dd { margin: 0; font-size: 1.4rem; font-weight: 400; }
 
 /*
- * Wide screens: the curves on the left with recordings and changes below them; the processes and the supervisor
- * log on the right, beside the curves, over both rows. The second row is flexible, so a long right column grows
- * that row and never stretches the curves.
+ * Wide screens: the curves on the left with the recordings below them; the processes and the
+ * supervisor log on the right, beside the curves, over both rows. The second row is flexible, so a long
+ * right column grows that row and never stretches the curves.
  */
 .board {
   display: grid;
@@ -227,7 +227,7 @@ figure { margin: 0; }
 .status[data-tone="bad"] svg { fill: var(--attention); }
 .status[data-tone="wait"] svg .hollow { fill: none; stroke: var(--text-muted); stroke-width: 1.5; }
 
-/* ---------- Tables, events, controls ---------- */
+/* ---------- Tables and controls ---------- */
 
 .scroll { overflow-x: auto; }
 table { inline-size: 100%; border-collapse: collapse; }
@@ -264,10 +264,6 @@ tbody tr { border-block-start: 1px solid var(--border); }
   .supervisor { grid-template-rows: auto auto 1fr; }
   .supervisor .terminal { max-block-size: none; contain: size; contain-intrinsic-block-size: 12.5rem; }
 }
-
-.events { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
-.events li { display: flex; gap: calc(var(--space) * 1.5); align-items: baseline; }
-.events time { color: var(--text-muted); font-size: 0.82rem; }
 
 .recording-list { max-block-size: 18rem; overflow-y: auto; border-block: 1px solid var(--border); }
 /* On a wide screen a row stays readable as one line: the date and its Delete button close together. */

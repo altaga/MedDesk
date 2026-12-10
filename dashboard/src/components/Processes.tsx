@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ApiError, type Fault, type Service, type Session, type Snapshot } from "../api";
 import { CLOUD } from "../config";
 import { processName } from "../instruments";
-import { formatMs } from "../useEvents";
+import { formatMs } from "../format";
 import type { SendFault } from "../useLive";
 import { Status } from "./Status";
 
