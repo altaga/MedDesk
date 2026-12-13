@@ -101,7 +101,7 @@ Read this file first. When a document and the source disagree, the source wins.
 | Heart rate accuracy | not verified | one person, no reference |
 | Movement model accuracy | not verified | decision 0011 |
 | Integration tests against current adapters | not verified | `tests/README.md`, "Out of date" |
-| Full benchmark with real boards | planned | `README.md`, section 10 |
+| Full benchmark with real boards | planned | `docs/story.md`, "Commentary and future rollout" |
 | QEMU | not verified | none |
 
 ---

@@ -36,7 +36,7 @@ Humans: this README. AI agents: read [AGENTS.md](AGENTS.md).
 ## 1. The problem
 
 Intensive care nurses make **633 to 689 manual chart entries in every 12-hour shift**, and only 5 to 20 % of all entries
-arrive from a device by themselves ([Collins et al., AMIA 2018](#references)). Connecting the instruments to
+arrive from a device by themselves ([Collins et al., AMIA 2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC6371331/)). Connecting the instruments to
 one box is the obvious answer. It also creates a new problem: now everything depends on that box.
 
 If one program reads every instrument, a bad cable on the pulse oximeter can take the ECG down with it. Worse, a
@@ -411,50 +411,3 @@ A new firmware has to prove itself twice, by its signature and by reporting read
 Not covered: the wearable's MQTT link has a password but no encryption of its own, and the gateway has no TLS or audit
 trail. With fault injection on, anyone holding the web access key can kill processes
 ([decision 0007](docs/decisions.md#0007-viewers-on-the-web-connect-to-the-gateway-by-webrtc)).
-
-## 10. What works and what does not
-
-**Working now:** the three instruments with their states, supervision and restart, recording on request, the dashboard,
-fault injection, signed updates on the three boards, and an experimental FHIR R4 export that passed the HL7 validator
-with no errors on simulator data ([what that does not mean](docs/protocols.md#fhir-export)).
-
-**Limits we know about:**
-
-- The SpO₂ number is an uncalibrated estimate. The ECG has been worn by one person and checked against no reference.
-- The movement model on the wearable only knows four classes and its accuracy has not been measured here. It describes
-  an arm, not a patient. Its file cannot be redistributed, so a build from this repository sends motion only.
-- The long benchmark runs used simulated instruments. With the real boards there are only a few repetitions.
-- A CPU load above the network stack's priority stops the wearable.
-- One Raspberry Pi is a single point of failure.
-
-**Next:** repeat the benchmarks with the real boards, calibrate SpO₂ against a reference, give the integration tests an
-input the USB adapters accept, add TLS and an audit trail to the gateway, and connect one commercial instrument.
-
-## 11. Code map
-
-| Path | What is there |
-| --- | --- |
-| [services/](services/) | QNX services in C: adapters, bus, recorder, supervisor, gateway |
-| [devices/](devices/) | Firmware for the three boards |
-| [dashboard/](dashboard/) | React and TypeScript page, local and web |
-| [docs/hardware.md](docs/hardware.md) | Parts, pins and cases |
-| [docs/](docs/) | Build, architecture, protocols, benchmarks, decisions, codelab |
-| [scripts/](scripts/) | Build, install, signed updates, web view |
-| [tests/](tests/) | Unit tests, tests that run on the target, simulators |
-
-This repository was started on 2 December 2026, inside the submission period. The movement model is older: the same
-author trained it for another project, Armic.
-
-![From the first services on 2 December to the story on the 13th](docs/images/diary.png)
-
-## References
-
-1. Collins S. et al., *Quantifying and Visualizing Nursing Flowsheet Documentation Burden in Acute and Critical Care*,
-   AMIA Annual Symposium Proceedings 2018, 348–357. [PMC6371331](https://pmc.ncbi.nlm.nih.gov/articles/PMC6371331/).
-   The counts exclude entries that came from devices.
-2. QNX, [priority inheritance and messages](https://qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.sys_arch/topic/ipc_Priority_inheritance_messages.html).
-3. [libdatachannel](https://github.com/paullouisageneau/libdatachannel), used for the web view.
-
-## License
-
-[Apache License 2.0](LICENSE). The MedDesk name and logo are not covered by it ([NOTICE](NOTICE)).
