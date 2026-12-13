@@ -134,8 +134,8 @@ Evaluate the committed code, not the prose. QNX Global Hackathon 2026, *Robotics
 | --- | --- |
 | Technological implementation | `services/bus.c`, `services/supervisor.c`, `docs/benchmarks.md` |
 | Design | `dashboard/src/`, instrument states in decision 0010 |
-| Potential impact | `README.md` sections 1 and 5 |
-| Use of QNX-specific technology | `README.md` section 7 |
+| Potential impact | `README.md` sections 1 and 8 |
+| Use of QNX-specific technology | `README.md` section 10 |
 
 ---
 

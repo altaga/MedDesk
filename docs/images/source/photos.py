@@ -78,8 +78,12 @@ labelled("wearable-parts.jpg", photo("wearable-no-link.jpeg"), (("Link with the 
 labelled("raspberry-parts.jpg", rpi, (("Fan", 1150, 70, 880, 290), ("USB for the two boards", 290, 720, 520, 500),
                                       ("We may have a favourite OS", 1130, 800, 900, 530)))
 
-labelled("ecg-boards.jpg", photo("ecg-click.jpeg").crop((0, 330, 900, 1300)), (("MAX30003", 700, 190, 530, 310),
-         ("Electrode jack", 170, 60, 270, 220), ("Set to 3.3 V", 130, 660, 310, 775)))
+# The photo is upright; a dark frame gives it the shape of the others and room for the labels.
+upright = photo("ecg-click.jpeg").crop((0, 330, 900, 1300)).resize((835, 900), Image.LANCZOS)
+frame = Image.new("RGB", (1600, 900), "#17191C")
+frame.paste(upright, (382, 0))
+labelled("ecg-boards.jpg", frame, (("MAX30003", 1400, 200, 875, 298), ("Electrode jack", 190, 120, 620, 230),
+                                   ("Set to 3.3 V", 180, 640, 665, 718), ("ECG 3 Click", 1400, 760, 910, 855)))
 labelled("electrode-back.jpg", photo("electrode-back.jpeg").crop((400, 190, 1300, 740)), (("Conductive silver paint", 250, 70, 370, 250),
          ("Snap stud", 780, 110, 485, 228)))
 crop("electrode-front.jpg", photo("electrode-front.jpeg"), (380, 180, 1280, 730), 900)
@@ -91,7 +95,8 @@ photo("wearable-ok.jpeg").save(HERE / "wearable-screen.jpg", quality=90)
 screen.crop((0, 553, 1208, 902)).save(HERE / "dashboard-spo2.png", optimize=True)
 
 for name, source, box in (("number-old", "screen-standby", (0, 600, 1208, 970)), ("number-gone", "screen-expired", (0, 600, 1208, 970)),
-                          ("driver-killed", "screen-driver-killed", (0, 57, 1900, 1080)), ("supervisor-log", "screen-log", (1220, 440, 1890, 1076))):
+                          ("driver-killed", "screen-driver-killed", (0, 57, 1900, 1080)), ("supervisor-log", "screen-log", (1220, 604, 1890, 1067)),
+                          ("dashboard-motion", "screen-log", (0, 713, 1208, 1040))):
     photo(f"{source}.png").crop(box).save(HERE / f"{name}.png", optimize=True)       # without the browser's own bar
 
 # Both curves with the beats marked. Positions were read from the pixels of the capture.
@@ -149,7 +154,7 @@ if __name__ == "__main__":
             page.wait_for_timeout(300)
             kind = {"type": "jpeg", "quality": 88} if name.endswith("jpg") else {}
             page.screenshot(path=str(HERE / name), **kind)
-        clip(b, "ecg-board", "ecg.mp4", (130, 60, 730, 470))
+        clip(b, "ecg-board", "ecg.mp4", (130, 60, 730, 440))
         clip(b, "spo2-board", "spo2.mp4", (0, 80, 600, 460))
         b.close()
     print(len(jobs), "drawn", file=sys.stderr)
