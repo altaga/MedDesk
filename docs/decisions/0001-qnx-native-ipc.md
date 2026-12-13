@@ -1,6 +1,6 @@
 # 0001 — Use QNX native message passing for inter-process communication
 
-**Status:** Proposed
+**Status:** Implemented.
 
 ## Context
 

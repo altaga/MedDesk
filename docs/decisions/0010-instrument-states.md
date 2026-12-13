@@ -1,6 +1,6 @@
 # 0010. Each instrument reports a state; blood pressure is removed
 
-**Status:** Proposed (2026-12-08)
+**Status:** Implemented (2026-12-08)
 
 ## Context
 

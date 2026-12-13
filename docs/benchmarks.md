@@ -13,7 +13,29 @@ the Pi over Wi-Fi. Services installed with [`scripts/install.sh`](../scripts/ins
 from [`config/system.example.conf`](../config/system.example.conf). Code: the working tree on top of
 commit `afbcd04`, committed together with this file after the measurements.
 
-## Results
+**What changed since.** The figures in the next sections were taken with simulated instruments over TCP. The ECG
+and SpO₂ now come from real boards over USB; what has been measured with them is in the next table. The full
+set has not been repeated with the boards.
+
+## With the real boards
+
+Raspberry Pi 5, both TTGO boards on USB and the wearable on Wi-Fi, 2026-12-09. Few repetitions: they show what
+happens, not a distribution.
+
+| Fault | Process back | Readings back | Others |
+| --- | --- | --- | --- |
+| ECG or SpO₂ adapter killed | relaunched in under 2 ms, ready in 59 ms (59.3 and 59.1 ms, one kill each) | 2.4–2.9 s | the other adapters are not restarted |
+| USB serial driver killed (3 times) | about 0.5 ms, both ports in 0.43 s | both instruments in 3.2–3.5 s | the wearable does not depend on it |
+| Network stack killed (once) | network in 18 s, 5 s of it on purpose, no reboot | wearable and dashboard reconnect by themselves | USB driver, ECG and SpO₂ adapters untouched |
+
+"Relaunched" is the supervisor starting the new process. "Ready" is that process's first heartbeat, which the adapter
+sends after trying to open its USB port. The 59 ms were read from the supervisor's log on the dashboard, so **the R3
+target of 10 ms, met with simulated instruments, was not met in those two kills**. The likely cause is opening the
+port; it has not been measured separately. The seconds after that are spent waiting for the board to answer.
+
+![From the death of the adapter to readings on screen](diagrams/recovery.png)
+
+## Results with simulated instruments
 
 | Metric | Target | Measured | Met |
 | --- | --- | --- | --- |
@@ -25,7 +47,7 @@ commit `afbcd04`, committed together with this file after the measurements.
 | Offline collection | 30 min continuous run | 30 min with internet blocked: ECG 449 999/449 999, SpO₂ 1 800/1 800, blood pressure 360/360; all record checksums correct, nothing dropped | yes |
 | R1: request answered while the server is starved by load | worst < 1 ms | 5 runs of 60 s, recorder at priority 14, load at 20: worst publish 81 µs, no loss | yes |
 | R2 (optional): network restored after the stack is killed | < 30 s | 23 s to the network, 21–25 s without instrument data; 1 successful run, after 1 failed one (see below) | yes, once |
-| R3: adapter back after a crash under CPU load | worst < 10 ms | 300 kills, idle and under load: worst 1.81 ms | yes |
+| R3: adapter back after a crash under CPU load | worst < 10 ms | 300 kills, idle and under load: worst 1.81 ms | yes, simulated only |
 
 The SpO₂ stream sends one value per second and is declared unavailable after 2.5 s of silence by
 configuration, and blood pressure, which is intermittent, after 12 s. The 2 s target applies to ECG only.

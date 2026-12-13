@@ -1,6 +1,6 @@
 # MedDesk brand specification
 
-Status: draft v0.2. Name is provisional (see [naming.md](naming.md)).
+Status: draft v0.2.
 
 ## 1. Identity
 
@@ -76,15 +76,4 @@ Generate these only from a vector master. Do not pre-round corners or add shadow
 
 - Logo files are the master; do not edit the SVG in a product repository. Change it here and version it.
 - Human design authorship is documented in this repository's history. AI-generated artwork is not used as the final logo without a documented human creative contribution.
-- Trademark filings: plan joint filings in Nice Class 9 (downloadable clients, firmware, on-premises software) and Class 42 (SaaS, web and API services). Do this after the name is cleared.
-- Open-source code licence does not protect the name or logo. Publish a separate trademark policy when the project goes public.
-
-## 8. Audit
-
-Run the static checker before every release:
-
-```powershell
-python "C:\Users\VAI\.claude\skills\enterprise-brand-identity-svg\scripts\brand_svg_audit.py" "C:\Users\VAI\Github\MedDesk\brand"
-```
-
-The checker does not verify optical calibration, rendered contrast in both themes, store crops, or trademark status. Those need manual review.
+- Open-source code licence does not protect the name or logo.

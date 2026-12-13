@@ -8,7 +8,7 @@ that program too.
 
 ```sh
 bash scripts/webrtc/build.sh /path/to/work      # clones the pinned sources, patches, builds
-scp /path/to/work/out/rtctest qnxpi:/tmp/ && ssh qnxpi /tmp/rtctest loop
+scp /path/to/work/out/rtctest <target>:/tmp/ && ssh <target> /tmp/rtctest loop
 ```
 
 `rtctest answer <offer file> <answer file> <seconds>` answers an offer made by a browser and echoes what

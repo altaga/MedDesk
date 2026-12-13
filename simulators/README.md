@@ -13,4 +13,4 @@ Rules:
 
 Status: synthetic ECG and SpO₂ (`python -m meddesk_sim --host <address>`) and replay of
 BIDMC-style CSV files (`python -m meddesk_sim.replay`, see [datasets](../docs/datasets.md)). The ECG and SpO₂ adapters now read the real boards over USB and no
-longer accept these TCP streams.
+longer accept these TCP streams, so today the simulators only serve the tests that predate the boards.

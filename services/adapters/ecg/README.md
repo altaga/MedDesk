@@ -4,7 +4,7 @@ Reads the ECG 3 Click (MikroE, MAX30003) board over USB serial and publishes `MD
 and `MD_SIGNAL_HEART_RATE`.
 
 Firmware: [devices/ttgo-ecg](../../../devices/ttgo-ecg/) (TTGO LoRa32 V1 + MAX30003), 115200 baud.
-On the QNX Pi the board appears as `/dev/serusb1` through `devc-serusb` (the CP2102 bridge).
+On the QNX Pi the board appears as `/dev/serusbN` through `devc-serusb` (the CP2102 bridge).
 
 ```
 meddesk-adapter-ecg --serial auto --device-id <id> --stale-ms 2000
@@ -59,8 +59,8 @@ Anything else is rejected and counted. Values outside −10…10 mV or 30…240 
 
 ## Not verified
 
-- Heart-rate accuracy. The firmware computes BPM from the chip's R-to-R interval; it has not been checked
-  against a reference.
-- A real pulse. The Pi capture reported `leads=on`, but the values were small (about ±0.05 mV) and `bpm=--`,
-  so no heartbeat was detected. Check the electrodes and their placement before trusting any BPM.
+- Heart-rate accuracy. The firmware finds beats in the last 5 s of signal
+  ([`ecg_check.h`](../../../devices/ttgo-ecg/src/ecg_check.h)); it has not been checked against a reference.
+- More than one person. With one person wearing dry copper electrodes it reported OK and 60 to 89 bpm, and
+  standby with the electrodes off.
 - Clinical use: this is a prototype. Nothing here is a clinical measurement.

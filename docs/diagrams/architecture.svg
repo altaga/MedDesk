@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 820" width="1280" height="820" role="img" aria-labelledby="t d"><title id="t">Process architecture</title><desc id="d">Each instrument has its own adapter process. Adapters publish to the recorder by native message. The supervisor starts and watches every process. The gateway serves the dashboard.</desc><defs><marker id="a0F2A2E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0F2A2E"/></marker><marker id="a0B6E6C" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0B6E6C"/></marker><marker id="a4A6366" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4A6366"/></marker><marker id="aA8480F" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#A8480F"/></marker></defs><rect width="1280" height="820" fill="#F7F9F8"/>
+<text x="40" y="50" font-size="26" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">One process per instrument, one supervisor above them all</text>
+<text x="40" y="78" font-size="16" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Numbers are QNX priorities. Everything inside the frame runs on the Raspberry Pi 5.</text>
+<rect x="250" y="104" width="790" height="650" rx="8" fill="#FFFFFF" stroke="#0B6E6C" stroke-width="2"/>
+<rect x="280" y="124" width="730" height="84" rx="6" fill="#E3EFEE" stroke="#0B6E6C" stroke-width="1.5"/>
+<text x="296" y="152" font-size="18" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">meddesk-supervisor</text>
+<text x="296" y="176" font-size="15" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">starts every process, restarts what exits, kills what sends no heartbeat for 2 s</text>
+<rect x="966" y="134" width="34" height="24" rx="4" fill="#0B6E6C" stroke="#0B6E6C" stroke-width="1.5"/>
+<text x="983.0" y="151" font-size="14" fill="#FFFFFF" font-weight="600" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">40</text>
+<rect x="280" y="270" width="230" height="76" rx="6" fill="#FFFFFF" stroke="#B9C7C8" stroke-width="1.5"/>
+<text x="296" y="298" font-size="18" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">devc-serusb</text>
+<text x="296" y="322" font-size="15" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">USB serial driver</text>
+<rect x="466" y="280" width="34" height="24" rx="4" fill="#0B6E6C" stroke="#0B6E6C" stroke-width="1.5"/>
+<text x="483.0" y="297" font-size="14" fill="#FFFFFF" font-weight="600" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">30</text>
+<rect x="280" y="372" width="230" height="76" rx="6" fill="#FFFFFF" stroke="#B9C7C8" stroke-width="1.5"/>
+<text x="296" y="400" font-size="18" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">adapter-ecg</text>
+<text x="296" y="424" font-size="15" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">parse, range, time</text>
+<rect x="466" y="382" width="34" height="24" rx="4" fill="#0B6E6C" stroke="#0B6E6C" stroke-width="1.5"/>
+<text x="483.0" y="399" font-size="14" fill="#FFFFFF" font-weight="600" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">30</text>
+<rect x="280" y="474" width="230" height="76" rx="6" fill="#FFFFFF" stroke="#B9C7C8" stroke-width="1.5"/>
+<text x="296" y="502" font-size="18" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">adapter-spo2</text>
+<text x="296" y="526" font-size="15" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">parse, range, time</text>
+<rect x="466" y="484" width="34" height="24" rx="4" fill="#0B6E6C" stroke="#0B6E6C" stroke-width="1.5"/>
+<text x="483.0" y="501" font-size="14" fill="#FFFFFF" font-weight="600" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">30</text>
+<rect x="280" y="576" width="230" height="76" rx="6" fill="#FFFFFF" stroke="#B9C7C8" stroke-width="1.5"/>
+<text x="296" y="604" font-size="18" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">adapter-accel</text>
+<text x="296" y="628" font-size="15" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">MQTT endpoint</text>
+<rect x="466" y="586" width="34" height="24" rx="4" fill="#0B6E6C" stroke="#0B6E6C" stroke-width="1.5"/>
+<text x="483.0" y="603" font-size="14" fill="#FFFFFF" font-weight="600" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">30</text>
+<rect x="690" y="400" width="320" height="122" rx="6" fill="#E3EFEE" stroke="#0B6E6C" stroke-width="1.5"/>
+<text x="706" y="428" font-size="18" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">meddesk-recorder</text>
+<text x="706" y="452" font-size="15" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">latest state of every stream</text>
+<text x="706" y="473" font-size="15" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">writes a file only on request</text>
+<text x="706" y="494" font-size="15" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">separate thread for the disk</text>
+<rect x="966" y="410" width="34" height="24" rx="4" fill="#0B6E6C" stroke="#0B6E6C" stroke-width="1.5"/>
+<text x="983.0" y="427" font-size="14" fill="#FFFFFF" font-weight="600" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">25</text>
+<rect x="690" y="612" width="320" height="100" rx="6" fill="#FFFFFF" stroke="#B9C7C8" stroke-width="1.5"/>
+<text x="706" y="640" font-size="18" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">meddesk-gateway</text>
+<text x="706" y="664" font-size="15" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">127.0.0.1 only, not root</text>
+<text x="706" y="685" font-size="15" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">sessions, roles, CSRF</text>
+<rect x="966" y="622" width="34" height="24" rx="4" fill="#0B6E6C" stroke="#0B6E6C" stroke-width="1.5"/>
+<text x="983.0" y="639" font-size="14" fill="#FFFFFF" font-weight="600" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">22</text>
+<path d="M395 346 L395 370" fill="none" stroke="#0F2A2E" stroke-width="2" marker-end="url(#a0F2A2E)"/>
+<path d="M280 320 L264 320 L264 512 L278 512" fill="none" stroke="#0F2A2E" stroke-width="2" marker-end="url(#a0F2A2E)"/>
+<path d="M510 410 L600 410 L600 432 L688 432" fill="none" stroke="#0B6E6C" stroke-width="3" marker-end="url(#a0B6E6C)"/>
+<path d="M510 512 L575 512 L575 461 L688 461" fill="none" stroke="#0B6E6C" stroke-width="3" marker-end="url(#a0B6E6C)"/>
+<path d="M510 614 L600 614 L600 490 L688 490" fill="none" stroke="#0B6E6C" stroke-width="3" marker-end="url(#a0B6E6C)"/>
+<text x="606" y="400" font-size="15" fill="#0B6E6C" font-weight="600" text-anchor="start" font-family="Consolas, 'DejaVu Sans Mono', monospace">MsgSend</text>
+<path d="M850 612 L850 524" fill="none" stroke="#0B6E6C" stroke-width="3" marker-end="url(#a0B6E6C)"/>
+<text x="862" y="574" font-size="15" fill="#0B6E6C" font-weight="600" text-anchor="start" font-family="Consolas, 'DejaVu Sans Mono', monospace">MsgSend, 10/s</text>
+<path d="M560 270 L560 210" fill="none" stroke="#4A6366" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#a4A6366)"/>
+<text x="572" y="250" font-size="15" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">heartbeat pulses and status requests</text>
+<text x="280" y="692" font-size="15" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Network stack (io-sock): about 21. Ordinary programs: 10.</text>
+<text x="280" y="716" font-size="15" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Nothing critical uses a socket inside the box.</text>
+<rect x="30" y="372" width="180" height="76" rx="6" fill="#FFFFFF" stroke="#B9C7C8" stroke-width="1.5"/>
+<text x="46" y="400" font-size="18" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">ECG board</text>
+<text x="46" y="424" font-size="15" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">USB</text>
+<rect x="30" y="474" width="180" height="76" rx="6" fill="#FFFFFF" stroke="#B9C7C8" stroke-width="1.5"/>
+<text x="46" y="502" font-size="18" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">SpO₂ board</text>
+<text x="46" y="526" font-size="15" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">USB</text>
+<rect x="30" y="576" width="180" height="76" rx="6" fill="#FFFFFF" stroke="#B9C7C8" stroke-width="1.5"/>
+<text x="46" y="604" font-size="18" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Wearable</text>
+<text x="46" y="628" font-size="15" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Wi-Fi</text>
+<path d="M210 410 L236 410 L236 308 L278 308" fill="none" stroke="#0F2A2E" stroke-width="2" marker-end="url(#a0F2A2E)"/>
+<path d="M210 512 L236 512 L236 410" fill="none" stroke="#0F2A2E" stroke-width="2"/>
+<path d="M210 614 L278 614" fill="none" stroke="#0F2A2E" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#a0F2A2E)"/>
+<rect x="1080" y="420" width="180" height="84" rx="6" fill="#FFFFFF" stroke="#B9C7C8" stroke-width="1.5"/>
+<text x="1096" y="448" font-size="18" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Recordings</text>
+<text x="1096" y="472" font-size="15" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">microSD, CRC each</text>
+<path d="M1010 462 L1078 462" fill="none" stroke="#0F2A2E" stroke-width="2" marker-end="url(#a0F2A2E)"/>
+<rect x="1080" y="576" width="180" height="76" rx="6" fill="#FFFFFF" stroke="#B9C7C8" stroke-width="1.5"/>
+<text x="1096" y="604" font-size="18" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Local page</text>
+<text x="1096" y="628" font-size="15" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">through SSH</text>
+<rect x="1080" y="678" width="180" height="76" rx="6" fill="#FFFFFF" stroke="#B9C7C8" stroke-width="1.5"/>
+<text x="1096" y="706" font-size="18" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Web page</text>
+<text x="1096" y="730" font-size="15" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">WebRTC, direct</text>
+<path d="M1010 636 L1045 636 L1045 614 L1078 614" fill="none" stroke="#0F2A2E" stroke-width="2" marker-end="url(#a0F2A2E)"/>
+<path d="M1010 690 L1045 690 L1045 716 L1078 716" fill="none" stroke="#0F2A2E" stroke-width="2" marker-end="url(#a0F2A2E)"/>
+<text x="40" y="792" font-size="17" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Kill one adapter and the other two keep their own memory, input and schedule.</text>
+</svg>

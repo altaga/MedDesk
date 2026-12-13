@@ -1,13 +1,17 @@
 #include "movement.h"
 
+// Baseline, Bicepcurl, Elbowflexion, Lateralraise: the order in the exported model.
+const char *const MOVE_NAMES[MOVE_CLASSES] = {"Baseline", "Bicep curl", "Elbow flexion", "Lateral raise"};
+
+// The Edge Impulse export is not in the repository (its license does not allow it). Without it the board is a
+// plain accelerometer: no output is ever produced, so none is sent and the screen shows "--".
+#if __has_include(<Armic_inferencing.h>)
+
 #include <Arduino.h>
 #include <Armic_inferencing.h>
 
 static_assert(EI_CLASSIFIER_RAW_SAMPLES_PER_FRAME == 6, "the model takes accelerometer and gyroscope");
 static_assert(EI_CLASSIFIER_LABEL_COUNT == MOVE_CLASSES, "a new model needs new names and signals");
-
-// Baseline, Bicepcurl, Elbowflexion, Lateralraise: the order in the exported model.
-const char *const MOVE_NAMES[MOVE_CLASSES] = {"Baseline", "Bicep curl", "Elbow flexion", "Lateral raise"};
 
 // The model takes acceleration in g: its normalisation data has a mean squared magnitude of about 1.
 // Armic-AI-Node multiplies by 9.81 here, which hands the model values it never saw (decision 0011).
@@ -47,3 +51,17 @@ void movementGap() { filled = 0; }
 const Movement &movement() { return result; }
 uint32_t movementWindowMs() { return windowMs; }
 uint32_t movementInferenceMs() { return inferenceMs; }
+
+#else
+
+bool movementSample(float, float, float, float, float, float) { return false; }
+void movementGap() {}
+
+const Movement &movement() {
+  static const Movement none = {};
+  return none;
+}
+uint32_t movementWindowMs() { return 0; }
+uint32_t movementInferenceMs() { return 0; }
+
+#endif

@@ -1,6 +1,6 @@
 # 0007 — Viewers on the web connect to the gateway by WebRTC
 
-**Status:** Proposed
+**Status:** Implemented.
 
 ## Context
 

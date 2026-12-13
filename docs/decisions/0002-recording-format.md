@@ -1,6 +1,6 @@
 # 0002 — Append-only recording files with a checksum per record
 
-**Status:** Proposed
+**Status:** Implemented.
 
 ## Context
 

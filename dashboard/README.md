@@ -15,7 +15,7 @@ npm run build        # type check and build into dist/, which the gateway serves
 npm run dev          # development server; needs an SSH tunnel to a running gateway on port 8080
 ```
 
-The same app is also published on the web as a read-only view that connects to the gateway (`api/`, `vercel.json`, built with
+The same app can also be published on the web, as a view that connects to the gateway (`api/`, `vercel.json`, built with
 `VITE_CLOUD=1`): see [decision 0007](../docs/decisions/0007-cloud-view.md).
 
 Behaviour that matters:

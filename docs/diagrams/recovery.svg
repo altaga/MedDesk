@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 430" width="1280" height="430" role="img" aria-labelledby="t d"><title id="t">After kill -9 on the ECG adapter</title><desc id="d">The supervisor starts the replacement in under 2 ms. With the real board it reports ready after about 59 ms, and readings are back after 2.4 to 2.9 seconds. The stream is declared unavailable 1.5 seconds after the last sample.</desc><defs><marker id="a0F2A2E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0F2A2E"/></marker><marker id="a0B6E6C" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0B6E6C"/></marker><marker id="a4A6366" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4A6366"/></marker><marker id="aA8480F" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#A8480F"/></marker></defs><rect width="1280" height="430" fill="#F7F9F8"/>
+<text x="40" y="50" font-size="26" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">The process is back in milliseconds. The readings take seconds.</text>
+<text x="40" y="78" font-size="16" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">kill -9 on the ECG adapter, real board on USB. Logarithmic time since its death.</text>
+<path d="M100 250 L1200 250" fill="none" stroke="#0F2A2E" stroke-width="2" marker-end="url(#a0F2A2E)"/>
+<path d="M100.0 244 L100.0 256" fill="none" stroke="#0F2A2E" stroke-width="2"/>
+<text x="100.0" y="280" font-size="15" fill="#4A6366" font-weight="400" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">0.1 ms</text>
+<path d="M320.0 244 L320.0 256" fill="none" stroke="#0F2A2E" stroke-width="2"/>
+<text x="320.0" y="280" font-size="15" fill="#4A6366" font-weight="400" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">1 ms</text>
+<path d="M540.0 244 L540.0 256" fill="none" stroke="#0F2A2E" stroke-width="2"/>
+<text x="540.0" y="280" font-size="15" fill="#4A6366" font-weight="400" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">10 ms</text>
+<path d="M760.0 244 L760.0 256" fill="none" stroke="#0F2A2E" stroke-width="2"/>
+<text x="760.0" y="280" font-size="15" fill="#4A6366" font-weight="400" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">100 ms</text>
+<path d="M980.0 244 L980.0 256" fill="none" stroke="#0F2A2E" stroke-width="2"/>
+<text x="980.0" y="280" font-size="15" fill="#4A6366" font-weight="400" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">1 s</text>
+<path d="M1200.0 244 L1200.0 256" fill="none" stroke="#0F2A2E" stroke-width="2"/>
+<text x="1200.0" y="280" font-size="15" fill="#4A6366" font-weight="400" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">10 s</text>
+<rect x="100.0" y="241" width="286.2" height="18" rx="4" fill="#0B6E6C"/>
+<path d="M243.11329952303794 238 L243.11329952303794 176" fill="none" stroke="#0B6E6C" stroke-width="2"/>
+<text x="243.11329952303794" y="142" font-size="18" fill="#0F2A2E" font-weight="600" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Process relaunched</text>
+<text x="243.11329952303794" y="166" font-size="15" fill="#4A6366" font-weight="400" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">under 2 ms</text>
+<circle cx="709.6" cy="250" r="9" fill="#0B6E6C" stroke="#F7F9F8" stroke-width="2"/>
+<path d="M709.5874425612717 238 L709.5874425612717 176" fill="none" stroke="#0B6E6C" stroke-width="2"/>
+<text x="709.5874425612717" y="142" font-size="18" fill="#0F2A2E" font-weight="600" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Adapter reports ready</text>
+<text x="709.5874425612717" y="166" font-size="15" fill="#4A6366" font-weight="400" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">about 59 ms</text>
+<circle cx="1018.7" cy="250" r="9" fill="#A8480F" stroke="#F7F9F8" stroke-width="2"/>
+<path d="M1018.7400769922499 262 L1018.7400769922499 312" fill="none" stroke="#A8480F" stroke-width="2"/>
+<text x="1018.7400769922499" y="332" font-size="18" fill="#0F2A2E" font-weight="600" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Stream marked unavailable</text>
+<text x="1018.7400769922499" y="356" font-size="15" fill="#4A6366" font-weight="400" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">1.5 s after the last sample: no old number stays on screen</text>
+<rect x="1063.6" y="241" width="18.1" height="18" rx="4" fill="#0B6E6C"/>
+<path d="M1072.6870163571618 238 L1072.6870163571618 176" fill="none" stroke="#0B6E6C" stroke-width="2"/>
+<text x="1072.6870163571618" y="142" font-size="18" fill="#0F2A2E" font-weight="600" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Readings back</text>
+<text x="1072.6870163571618" y="166" font-size="15" fill="#4A6366" font-weight="400" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">2.4 to 2.9 s</text>
+<text x="40" y="408" font-size="15" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">First two: supervisor log, two kills with the boards plugged in. Readings: a few kills, 9 December.</text>
+</svg>

@@ -1,6 +1,8 @@
 # Services
 
-C components that run on QNX (Raspberry Pi 5 or QEMU). Built with CMake from [CMakeLists.txt](CMakeLists.txt).
+C components that run on QNX 8.0 (Raspberry Pi 5), cross-compiled with
+[`scripts/build_qnx.sh`](../scripts/build_qnx.sh). The portable parts and their tests also build on any computer
+with [CMakeLists.txt](CMakeLists.txt). See [build and run](../docs/BUILD.md).
 
 | Folder | Component |
 | --- | --- |

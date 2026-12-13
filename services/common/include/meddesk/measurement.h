@@ -54,7 +54,7 @@ typedef enum md_state {
 /* One normalized sample. Timestamp is taken when the gateway receives the data. */
 typedef struct md_measurement {
     uint64_t timestamp_ns;  /* monotonic clock, nanoseconds */
-    uint32_t device_id;     /* logical device, from config/devices.example.yaml */
+    uint32_t device_id;     /* logical device, --device-id in config/system.example.conf */
     md_signal_t signal;
     double value;           /* engineering units, see docs/architecture.md */
     md_quality_t quality;

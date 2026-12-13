@@ -10,10 +10,10 @@ cleared, certified or validated for clinical use in any jurisdiction.
 
 ## What MedDesk does
 
-- Receives measurements from instruments (or simulators) and normalizes them.
+- Receives measurements from our own prototype boards and normalizes them. No commercial or certified instrument
+  is connected, and the SpO₂ value is an uncalibrated estimate.
 - Timestamps, records and displays those measurements.
 - Detects when a stream stops arriving or a process stops responding, and says so.
-
 - Shows the raw output of the movement model that runs on the wearable
   ([review](decisions/0011-exercise-recognition-on-the-wearable.md)): movement only, not an assessment.
 

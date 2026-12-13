@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 470" width="1280" height="470" role="img" aria-labelledby="t d"><title id="t">What an urgent request waits</title><desc id="d">Median wait of a priority 30 client calling a priority 10 server while 8 threads at priority 20 use every core. QNX native message 2.3 microseconds; sockets, queues and pipes about 14.5 seconds on QNX and Linux.</desc><defs><marker id="a0F2A2E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0F2A2E"/></marker><marker id="a0B6E6C" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0B6E6C"/></marker><marker id="a4A6366" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4A6366"/></marker><marker id="aA8480F" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#A8480F"/></marker></defs><rect width="1280" height="470" fill="#F7F9F8"/>
+<text x="40" y="50" font-size="26" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Urgent client, starved server: how long does the answer take?</text>
+<text x="40" y="78" font-size="16" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Raspberry Pi 5. Client at 30, server at 10, eight busy threads at 20. Ten runs each. Logarithmic scale.</text>
+<path d="M420.0 110 L420.0 360" fill="none" stroke="#B9C7C8" stroke-width="1"/>
+<text x="420.0" y="386" font-size="15" fill="#4A6366" font-weight="400" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">1 µs</text>
+<path d="M507.5 110 L507.5 360" fill="none" stroke="#B9C7C8" stroke-width="1"/>
+<path d="M595.0 110 L595.0 360" fill="none" stroke="#B9C7C8" stroke-width="1"/>
+<path d="M682.5 110 L682.5 360" fill="none" stroke="#B9C7C8" stroke-width="1"/>
+<text x="682.5" y="386" font-size="15" fill="#4A6366" font-weight="400" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">1 ms</text>
+<path d="M770.0 110 L770.0 360" fill="none" stroke="#B9C7C8" stroke-width="1"/>
+<path d="M857.5 110 L857.5 360" fill="none" stroke="#B9C7C8" stroke-width="1"/>
+<path d="M945.0 110 L945.0 360" fill="none" stroke="#B9C7C8" stroke-width="1"/>
+<text x="945.0" y="386" font-size="15" fill="#4A6366" font-weight="400" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">1 s</text>
+<path d="M1032.5 110 L1032.5 360" fill="none" stroke="#B9C7C8" stroke-width="1"/>
+<path d="M1120.0 110 L1120.0 360" fill="none" stroke="#B9C7C8" stroke-width="1"/>
+<text x="1120.0" y="386" font-size="15" fill="#4A6366" font-weight="400" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">100 s</text>
+<text x="396" y="156" font-size="18" fill="#0F2A2E" font-weight="600" text-anchor="end" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">QNX native message</text>
+<path d="M420 150 L451.6511856515394 150" fill="none" stroke="#0B6E6C" stroke-width="4"/>
+<circle cx="451.7" cy="150" r="9" fill="#0B6E6C" stroke="#F7F9F8" stroke-width="2"/>
+<text x="471.6511856515394" y="156" font-size="18" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">2.3 µs median, 17 µs worst</text>
+<text x="396" y="236" font-size="18" fill="#0F2A2E" font-weight="600" text-anchor="end" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">QNX socket, queue or pipe</text>
+<path d="M420 230 L1046.6197001955602 230" fill="none" stroke="#A8480F" stroke-width="4"/>
+<circle cx="1046.6" cy="230" r="9" fill="#A8480F" stroke="#F7F9F8" stroke-width="2"/>
+<text x="1066.6197001955602" y="236" font-size="18" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">14.5 s</text>
+<text x="396" y="316" font-size="18" fill="#0F2A2E" font-weight="600" text-anchor="end" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Linux socket, queue or pipe</text>
+<path d="M420 310 L1046.8808748811382 310" fill="none" stroke="#A8480F" stroke-width="4"/>
+<circle cx="1046.9" cy="310" r="9" fill="#A8480F" stroke="#F7F9F8" stroke-width="2"/>
+<text x="1066.8808748811382" y="316" font-size="18" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">14.6 s</text>
+<text x="40" y="432" font-size="16" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Linux can avoid this by design (server priorities, priority-inheritance futexes). On QNX it comes with the message.</text>
+</svg>

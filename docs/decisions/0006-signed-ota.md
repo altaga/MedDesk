@@ -1,6 +1,6 @@
 # 0006 — Firmware updates are signed on the build PC and delivered by the gateway
 
-**Status:** Proposed
+**Status:** Implemented.
 
 ## Context
 

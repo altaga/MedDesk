@@ -1,41 +1,24 @@
 # Roadmap
 
-Plan for the QNX Global Hackathon 2026 (official deadline December 15, 2026, 1:00 PM Mexico City time;
-internal target December 14). This is a plan, not a commitment.
+## Working now
 
-## Hackathon checklist
+- ECG, SpO₂ with its pulse curve, and motion, each from a real board and each in its own QNX process.
+- Native messages between processes, supervision, restart, and explicit instrument states.
+- Local recording on request, with a checksum per record, and an experimental FHIR R4 export.
+- Dashboard on the gateway and on the web, with real faults injected from the page.
+- Signed firmware updates with rollback for the three boards.
+- [Measured results](benchmarks.md) and a [comparison with Linux](research/qnx-linux-comparison.md).
 
-- [x] QNX 8.0 running on Raspberry Pi 5 or QEMU
-- [x] Three independent instrument data streams (simulated)
-- [x] Native QNX interprocess communication between adapters, supervisor, recorder and gateway
-- [x] Normalized measurement format with timestamps
-- [x] Unified live dashboard
-- [x] Process failure detection and restart
-- [x] Local recording and offline operation (30 min with internet blocked)
-- [x] Latency and recovery benchmarks (see [benchmarks.md](benchmarks.md))
-- [ ] Demo video, including R1 and R3 on camera ([script](submission/demo-script.md))
-- [ ] Stretch: R2 scene, network stack killed and restored without reboot
-- [ ] Public open-source repository with a license chosen
-- [ ] At least five conversations with clinicians or biomedical engineers ([guide](submission/interviews.md))
-- [ ] Stretch: one commercial device with a documented interface
-- [x] Stretch: FHIR-compatible export (experimental; [validator result](interoperability.md))
-- [ ] Stretch: custom enclosure
-- [ ] Bonus: QNX educational codelab ([priority inheritance](codelab/priority-inheritance/) verified; not published)
+## Next
 
-## Early go/no-go checkpoint
-
-After native QNX services run end to end (adapter → bus → supervisor → recorder), decide whether to
-continue with the full scope. Budget cap: about $250 of hardware and two weeks of development.
-
-## Division of work (proposed)
-
-- QNX services, communications, process isolation and recovery.
-- Biomedical architecture, simulators, hardware integration and product design.
-- Clinical customer discovery, market research, demo narrative and submission. Target at least five
-  conversations with physicians, nurses or biomedical engineers before submitting.
+1. Repeat the full benchmark set with the real boards instead of simulators.
+2. Give the integration tests an input that the USB adapters accept.
+3. SpO₂ calibration against a reference oximeter. Today the number is an uncalibrated estimate.
+4. One commercial instrument with a documented interface.
+5. TLS, key rotation and an audit trail in the gateway.
 
 ## Known constraints
 
-- QNX Everywhere has a non-commercial development license. Commercial use needs separate QNX licensing.
-- Medical-device regulatory requirements apply to any commercial product (see [safety-scope.md](safety-scope.md)).
-- The hackathon requires a public repository, so release decisions about foundational code must be deliberate.
+- QNX Everywhere is a non-commercial license. Commercial use needs separate QNX licensing.
+- Any commercial product falls under medical device regulation ([safety scope](safety-scope.md)).
+- One Raspberry Pi: no redundancy against a hardware or power failure.

@@ -1,8 +1,39 @@
-# Instrument protocol of the prototype: MDSIM1
+# Instrument protocols
 
-MDSIM1 is the protocol spoken by our **simulators**. It is not the protocol of any real instrument.
-Its identity line declares the data as simulated; adapters accept nothing without a known identity.
-A real instrument needs its own adapter parser.
+Every instrument sends text, one message per line. The adapter accepts only the lines listed here, checks every
+number against a range, and counts and drops the rest.
+
+## ECG board over USB serial
+
+115200 baud. Firmware: [devices/ttgo-ecg](../devices/ttgo-ecg/). Parser: [ecg.c](../services/adapters/ecg/ecg.c).
+
+| Line | Rate | Meaning |
+| --- | --- | --- |
+| `>ecg_mV:<millivolts>` | 128 per second | one filtered sample, accepted within ±10 mV |
+| `ecg=ok … leads=on\|off\|nocable … bpm=<n>\|--` | 1 per second | contact and heart rate, accepted from 30 to 240 |
+| `ecg=not found (INFO=0x…)` | 1 per second | the chip does not answer |
+
+A sample is good only while the last status said `leads=on`.
+
+## SpO₂ board over USB serial
+
+115200 baud. Firmware: [devices/src](../devices/src/main.cpp). Parser: [spo2.c](../services/adapters/spo2/spo2.c).
+
+| Line | Rate | Meaning |
+| --- | --- | --- |
+| `SpO2=<percent> R=… PI=…% IR=… RED=… [<status>]` | 1 per second | a reading, accepted from 50 to 100 % |
+| `SpO2=-- IR=… RED=… [<status>]` | 1 per second | no reading; the status says why |
+| `P=<n>` | 50 per second | pulse curve, only while there is a reading |
+
+The first three readings in a row are held back, because a start-up transient once looked like 84.9 % with no
+finger on the sensor. The status words are in Spanish in the firmware (`Pon el dedo`: no finger, `Sin sensor`: no
+sensor) and the adapter translates them into [states](decisions/0010-instrument-states.md).
+
+## MDSIM1, simulators only
+
+MDSIM1 is the protocol spoken by our **simulators**. It is not the protocol of any real instrument, and the
+current ECG and SpO₂ adapters do not accept it: they read USB.
+Its identity line declares the data as simulated.
 
 ASCII, one message per line, at most 128 bytes. The gateway listens; the instrument connects.
 

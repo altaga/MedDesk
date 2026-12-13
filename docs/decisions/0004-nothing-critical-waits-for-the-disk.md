@@ -1,6 +1,6 @@
 # 0004 — Supervision and acquisition never wait for the recording file system
 
-**Status:** Proposed
+**Status:** Implemented.
 
 ## Context
 

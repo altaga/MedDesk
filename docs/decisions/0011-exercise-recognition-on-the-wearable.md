@@ -1,6 +1,6 @@
 # 0011: The wearable runs a movement model on the device
 
-Status: Proposed (2026-12-08)
+Status: Implemented (2026-12-08)
 
 ## Context
 

@@ -1,6 +1,6 @@
 # 0005 — The wireless accelerometer sends over MQTT, and its adapter is the endpoint
 
-**Status:** Proposed
+**Status:** Implemented.
 
 ## Context
 

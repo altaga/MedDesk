@@ -1,7 +1,7 @@
 /*
- * ECG adapter for the TTGO LoRa32 V1 + MikroE ECG 3 Click (MAX30003), firmware in
- * OneDrive/Documentos/PlatformIO/Projects/TTGO-LoRa32-V1. The board streams over USB serial at
- * 115200 baud, through the CP2102 bridge, to /dev/serusb1 on the QNX Pi (devc-serusb).
+ * ECG adapter for the TTGO LoRa32 V1 + MikroE ECG 3 Click (MAX30003), firmware in devices/ttgo-ecg.
+ * The board streams over USB serial at 115200 baud, through the CP2102 bridge, to /dev/serusbN on the
+ * QNX Pi (devc-serusb).
  *
  * Lines it sends (the firmware is the reference, not docs/protocols.md):
  *   >ecg_mV:<value>                       one sample per line, millivolts at the electrodes

@@ -1,6 +1,6 @@
 # 0003 — The simulated SpO₂ instrument uses TCP instead of a serial port
 
-**Status:** Proposed
+**Status:** Superseded: the SpO₂ and ECG boards are read over USB serial since 2026-12-08, with the QNX driver copied from the SDP.
 
 ## Context
 

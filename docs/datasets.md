@@ -2,6 +2,9 @@
 
 No dataset is included in this repository. The replay tool reads files that you download yourself.
 
+The current ECG and SpO₂ adapters read USB boards and no longer accept the replay; it was used with the earlier
+TCP adapters.
+
 ## BIDMC PPG and Respiration Dataset (PhysioNet) 1.0.0
 
 - Page: <https://physionet.org/content/bidmc/1.0.0/> (DOI 10.13026/C2208R)
