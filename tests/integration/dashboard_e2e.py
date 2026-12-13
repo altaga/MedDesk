@@ -69,7 +69,7 @@ def step(name, action):
 
 def simulators():
     return subprocess.Popen([sys.executable, "-m", "meddesk_sim", "--host", args.target_host, "--duration", "600"],
-                            cwd=ROOT / "simulators", stdout=subprocess.DEVNULL)
+                            cwd=ROOT / "tests" / "simulators", stdout=subprocess.DEVNULL)
 
 
 def motion_on(page):
@@ -277,7 +277,7 @@ with sync_playwright() as p:
     def one_down():
         global sim
         sim = subprocess.Popen([sys.executable, "-m", "meddesk_sim", "--host", args.target_host, "--duration", "60",
-                                "--ecg-pause", "8", "40"], cwd=ROOT / "simulators", stdout=subprocess.DEVNULL)
+                                "--ecg-pause", "8", "40"], cwd=ROOT / "tests" / "simulators", stdout=subprocess.DEVNULL)
         page.emulate_media(color_scheme="light")
         expect(panel(page, "SpO₂").locator("header")).to_contain_text("OK", timeout=20000)
         expect(page.locator(".headline")).not_to_contain_text("SpO₂:", timeout=20000)

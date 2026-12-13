@@ -5,7 +5,7 @@ Design and limits: [decision 0006](../../docs/decisions/0006-signed-ota.md).
 | Product | Board | Link | Firmware project |
 | --- | --- | --- | --- |
 | `m5core2-accel` | M5Stack Core2 (motion) | Wi-Fi | `devices/m5core2-accel` |
-| `ttgo-spo2` | TTGO LoRa32 V1 + MAX30100 | USB serial | `devices` |
+| `ttgo-spo2` | TTGO LoRa32 V1 + MAX30100 | USB serial | `devices/ttgo-spo2` |
 | `ttgo-ecg` | TTGO LoRa32 V1 + MAX30003 | USB serial | `devices/ttgo-ecg` |
 
 ## Once

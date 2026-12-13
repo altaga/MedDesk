@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 594" width="1280" height="594" role="img" aria-labelledby="t d"><title id="t">Adapter restart on QNX and Linux</title><desc id="d">QNX worst 3.39 ms. Linux median 0.6 ms, worst 854 ms under load.</desc><defs><marker id="a0F2A2E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0F2A2E"/></marker><marker id="a0B6E6C" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0B6E6C"/></marker><marker id="a4A6366" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4A6366"/></marker><marker id="aA8480F" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#A8480F"/></marker></defs><rect width="1280" height="594" fill="#F7F9F8"/>
+<text x="40" y="50" font-size="26" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Linux is usually faster. QNX was steadier.</text>
+<text x="40" y="78" font-size="16" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Restarting a killed adapter, 400 kills per row, same Raspberry Pi 5. Logarithmic scale.</text>
+<path d="M525.5555555555555 150 L525.5555555555555 490" fill="none" stroke="#B9C7C8" stroke-width="1.5"/>
+<text x="525.5555555555555" y="518" font-size="19" fill="#4A6366" font-weight="400" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">1 ms</text>
+<path d="M736.6666666666666 150 L736.6666666666666 490" fill="none" stroke="#B9C7C8" stroke-width="1.5"/>
+<text x="736.6666666666666" y="518" font-size="19" fill="#4A6366" font-weight="400" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">10 ms</text>
+<path d="M947.7777777777777 150 L947.7777777777777 490" fill="none" stroke="#B9C7C8" stroke-width="1.5"/>
+<text x="947.7777777777777" y="518" font-size="19" fill="#4A6366" font-weight="400" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">100 ms</text>
+<path d="M1158.888888888889 150 L1158.888888888889 490" fill="none" stroke="#B9C7C8" stroke-width="1.5"/>
+<text x="1158.888888888889" y="518" font-size="19" fill="#4A6366" font-weight="400" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">1 s</text>
+<text x="40" y="122" font-size="19" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Hollow: typical. Solid: worst.</text>
+<text x="40" y="210" font-size="23" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Idle</text>
+<text x="390" y="187" font-size="20" fill="#0F2A2E" font-weight="400" text-anchor="end" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">QNX</text>
+<path d="M583.9197142143515 180 L600.3117815977846 180" fill="none" stroke="#0B6E6C" stroke-width="4"/>
+<circle cx="583.9" cy="180" r="8" fill="#F7F9F8" stroke="#0B6E6C" stroke-width="3"/>
+<circle cx="600.3" cy="180" r="9" fill="#0B6E6C"/>
+<text x="620.3117815977846" y="187" font-size="20" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">2.26 ms</text>
+<text x="390" y="233" font-size="20" fill="#0F2A2E" font-weight="400" text-anchor="end" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Linux</text>
+<path d="M478.7208195254359 226 L496.7014926920962 226" fill="none" stroke="#A8480F" stroke-width="4"/>
+<circle cx="478.7" cy="226" r="8" fill="#F7F9F8" stroke="#A8480F" stroke-width="3"/>
+<circle cx="496.7" cy="226" r="9" fill="#A8480F"/>
+<text x="516.7014926920963" y="233" font-size="20" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">0.73 ms</text>
+<text x="40" y="322" font-size="23" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Load at priority 10</text>
+<text x="390" y="299" font-size="20" fill="#0F2A2E" font-weight="400" text-anchor="end" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">QNX</text>
+<path d="M601.1195788112069 292 L637.486602953984 292" fill="none" stroke="#0B6E6C" stroke-width="4"/>
+<circle cx="601.1" cy="292" r="8" fill="#F7F9F8" stroke="#0B6E6C" stroke-width="3"/>
+<circle cx="637.5" cy="292" r="9" fill="#0B6E6C"/>
+<text x="657.486602953984" y="299" font-size="20" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">3.39 ms</text>
+<text x="390" y="345" font-size="20" fill="#0F2A2E" font-weight="400" text-anchor="end" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Linux</text>
+<path d="M477.17986912445264 338 L883.3055419970867 338" fill="none" stroke="#A8480F" stroke-width="4"/>
+<circle cx="477.2" cy="338" r="8" fill="#F7F9F8" stroke="#A8480F" stroke-width="3"/>
+<circle cx="883.3" cy="338" r="9" fill="#A8480F"/>
+<text x="903.3055419970867" y="345" font-size="20" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">49.5 ms</text>
+<text x="40" y="434" font-size="23" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Load at priority 20</text>
+<text x="390" y="411" font-size="20" fill="#0F2A2E" font-weight="400" text-anchor="end" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">QNX</text>
+<path d="M600.3117815977846 404 L633.3372799325069 404" fill="none" stroke="#0B6E6C" stroke-width="4"/>
+<circle cx="600.3" cy="404" r="8" fill="#F7F9F8" stroke="#0B6E6C" stroke-width="3"/>
+<circle cx="633.3" cy="404" r="9" fill="#0B6E6C"/>
+<text x="653.3372799325069" y="411" font-size="20" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">3.24 ms</text>
+<text x="390" y="457" font-size="20" fill="#0F2A2E" font-weight="400" text-anchor="end" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Linux</text>
+<path d="M477.17986912445264 450 L1144.418883812123 450" fill="none" stroke="#A8480F" stroke-width="4"/>
+<circle cx="477.2" cy="450" r="8" fill="#F7F9F8" stroke="#A8480F" stroke-width="3"/>
+<circle cx="1144.4" cy="450" r="9" fill="#A8480F"/>
+<text x="1124.418883812123" y="436" font-size="20" fill="#0F2A2E" font-weight="600" text-anchor="end" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">854 ms</text>
+<text x="40" y="564" font-size="18" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Linux without the real-time patch. 4 of its 800 restarts under load took more than 5 ms; none of QNX&#x27;s did.</text>
+</svg>

@@ -1,6 +1,6 @@
 # SpO₂ adapter
 
-Reads the TTGO LoRa32 V1 + MAX30100 board (firmware in `devices/src/main.cpp`) over USB serial at 115200 baud
+Reads the TTGO LoRa32 V1 + MAX30100 board (firmware in `devices/ttgo-spo2/src/main.cpp`) over USB serial at 115200 baud
 and publishes `MD_SIGNAL_SPO2` and the pulse curve, `MD_SIGNAL_PLETH_WAVEFORM`
 (firmware 3 or newer).
 

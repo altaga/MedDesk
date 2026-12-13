@@ -20,7 +20,7 @@ The web page is reached through two more programs on the gateway, `bridge.py` an
 | Gateway | [services/gateway/](../services/gateway/) | Serves the dashboard, measurements and process health over HTTP on the loopback interface |
 | Dashboard | [dashboard/](../dashboard/) | Live view of streams and their health |
 | Firmware | [devices/](../devices/) | Reads the sensor, filters, judges the signal and sends lines to its adapter |
-| Simulators | [simulators/](../simulators/) | Development only: synthetic or recorded data over TCP. The current ECG and SpO₂ adapters read USB and do not accept it |
+| Simulators | [tests/simulators/](../tests/simulators/) | Development only: synthetic or recorded data over TCP. The current ECG and SpO₂ adapters read USB and do not accept it |
 
 ## Design principles
 

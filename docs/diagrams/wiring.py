@@ -1,6 +1,6 @@
 """Breadboard-style wiring pictures, drawn by make.py.
 
-Pins come from devices/ttgo-ecg/src/main.cpp and devices/src/main.cpp. The TTGO is seen from its screen side with
+Pins come from devices/ttgo-ecg/src/main.cpp and devices/ttgo-spo2/src/main.cpp. The TTGO is seen from its screen side with
 the USB connector up. The ECG click and the TTGO share one scale: header pitch, 26 px, is 2.54 mm.
 """
 P = 26

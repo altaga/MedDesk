@@ -2,8 +2,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="brand/assets/logo/meddesk-lockup-on-dark.svg">
-    <img src="brand/assets/logo/meddesk-lockup.svg" alt="MedDesk" width="360">
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo/meddesk-lockup-on-dark.svg">
+    <img src="brand/logo/meddesk-lockup.svg" alt="MedDesk" width="360">
   </picture>
 </p>
 
@@ -23,13 +23,13 @@ Built for the [QNX Global Hackathon 2026](https://qnx.devpost.com/), category *R
 
 ## Fast links
 
-- **The full story, with photos of every board:** [Hackster write-up](hackster/README.md)
-- **Build and run on QNX 8.0:** [docs/BUILD.md](docs/BUILD.md)
+- **The full story, with photos of every board:** [project story](docs/story.md)
+- **Build and run on QNX 8.0:** [docs/build.md](docs/build.md)
 - **Where QNX is used, file by file:** [jump ↓](#7-where-to-find-qnx-in-the-code)
 - **Measured results:** [docs/benchmarks.md](docs/benchmarks.md)
 - **QNX against Linux on the same board, including where Linux won:** [report](docs/research/qnx-linux-comparison.md)
 - **Try the key QNX idea alone, without any sensor:** [priority inheritance codelab](docs/codelab/priority-inheritance/)
-- **Parts and wiring:** [hardware/](hardware/)
+- **Parts and wiring:** [docs/hardware.md](docs/hardware.md)
 
 Humans: this README. AI agents: read [AGENTS.md](AGENTS.md).
 
@@ -52,7 +52,7 @@ talks over Wi-Fi. All of them end in a Raspberry Pi 5 running QNX.
 
 ![Wiring picture: an ECG 3 Click and a MAX30100, each on its own TTGO board, go by USB to a Raspberry Pi 5; an M5Stack Core2 joins by Wi-Fi](docs/diagrams/connection.png)
 
-There is a close-up of each board, wire by wire, in [hardware/](hardware/README.md). Each board shows its state on its
+There is a close-up of each board, wire by wire, in [docs/hardware.md](docs/hardware.md). Each board shows its state on its
 own screen, with the same words the dashboard uses. If the board says *standby* and the page says something else, the
 fault is between the two. The parts are these:
 
@@ -234,7 +234,7 @@ connect one commercial instrument ([roadmap](docs/roadmap.md)).
 | [services/](services/) | QNX services in C: adapters, bus, recorder, supervisor, gateway |
 | [devices/](devices/) | Firmware for the three boards |
 | [dashboard/](dashboard/) | React and TypeScript page, local and web |
-| [hardware/](hardware/) | Parts, pins and cases |
+| [docs/hardware.md](docs/hardware.md) | Parts, pins and cases |
 | [docs/](docs/) | Build, architecture, protocols, benchmarks, decisions, codelab |
 | [tests/](tests/) | Unit tests, integration tests and benchmarks |
 

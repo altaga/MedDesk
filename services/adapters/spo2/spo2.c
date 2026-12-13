@@ -1,5 +1,5 @@
 /*
- * SpO2 adapter for the TTGO LoRa32 V1 + MAX30100 board (firmware in devices/src/main.cpp). The board
+ * SpO2 adapter for the TTGO LoRa32 V1 + MAX30100 board (firmware in devices/ttgo-spo2/src/main.cpp). The board
  * streams over USB serial at 115200 baud, through the CP2102 bridge, to /dev/serusbN on the QNX Pi.
  *
  * Lines it sends (the firmware is the reference):

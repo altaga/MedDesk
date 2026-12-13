@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 600" width="1280" height="600" role="img" aria-labelledby="t d"><title id="t">ECG signal path</title><desc id="d">Electrodes, MAX30003 filters, 60 Hz notch, readability check and USB text line.</desc><defs><marker id="a0F2A2E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0F2A2E"/></marker><marker id="a0B6E6C" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0B6E6C"/></marker><marker id="a4A6366" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4A6366"/></marker><marker id="aA8480F" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#A8480F"/></marker></defs><rect width="1280" height="600" fill="#F7F9F8"/>
+<text x="40" y="50" font-size="26" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">From copper to one line of text</text>
+<text x="40" y="78" font-size="16" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">What happens to each heartbeat before it leaves the ECG box.</text>
+<rect x="40" y="110" width="204" height="130" rx="8" fill="#FFFFFF" stroke="#B9C7C8" stroke-width="2"/>
+<text x="58" y="146" font-size="22" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Dry copper</text>
+<text x="58" y="178" font-size="19" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">three electrodes,</text>
+<text x="58" y="205" font-size="19" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">about 1 mV</text>
+<path d="M244 175 L282 175" fill="none" stroke="#0F2A2E" stroke-width="2.5" marker-end="url(#a0F2A2E)"/>
+<rect x="284" y="110" width="204" height="130" rx="8" fill="#FFFFFF" stroke="#B9C7C8" stroke-width="2"/>
+<text x="302" y="146" font-size="22" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">MAX30003</text>
+<text x="302" y="178" font-size="19" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">keeps 0.5 to 40 Hz,</text>
+<text x="302" y="205" font-size="19" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">128 samples/s</text>
+<path d="M488 175 L526 175" fill="none" stroke="#0F2A2E" stroke-width="2.5" marker-end="url(#a0F2A2E)"/>
+<rect x="528" y="110" width="204" height="130" rx="8" fill="#FFFFFF" stroke="#B9C7C8" stroke-width="2"/>
+<text x="546" y="146" font-size="22" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">ESP32</text>
+<text x="546" y="178" font-size="19" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">60 Hz notch,</text>
+<text x="546" y="205" font-size="19" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">4 Hz wide</text>
+<path d="M732 175 L770 175" fill="none" stroke="#0F2A2E" stroke-width="2.5" marker-end="url(#a0F2A2E)"/>
+<rect x="772" y="110" width="204" height="130" rx="8" fill="#E3EFEE" stroke="#0B6E6C" stroke-width="2"/>
+<text x="790" y="146" font-size="22" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">The check</text>
+<text x="790" y="178" font-size="19" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">last 5 seconds:</text>
+<text x="790" y="205" font-size="19" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">is this an ECG?</text>
+<path d="M976 175 L1014 175" fill="none" stroke="#0F2A2E" stroke-width="2.5" marker-end="url(#a0F2A2E)"/>
+<rect x="1016" y="110" width="204" height="130" rx="8" fill="#FFFFFF" stroke="#B9C7C8" stroke-width="2"/>
+<text x="1034" y="146" font-size="22" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">USB</text>
+<text x="1034" y="178" font-size="19" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">plain text,</text>
+<text x="1034" y="205" font-size="19" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">115200 baud</text>
+<path d="M874 240 L874 290" fill="none" stroke="#0B6E6C" stroke-width="2.5" marker-end="url(#a0B6E6C)"/>
+<rect x="40" y="292" width="1180" height="236" rx="8" fill="#FFFFFF" stroke="#0B6E6C" stroke-width="2"/>
+<text x="70" y="332" font-size="22" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">1. Tall beats</text>
+<g transform="translate(70 364)"><path d="M0 60 h60 l8 -70 l8 84 l6 -14 h70 l8 -70 l8 84 l6 -14 h70 l8 -70 l8 84 l6 -14 h30" fill="none" stroke="#0B6E6C" stroke-width="3" stroke-linejoin="round"/>
+<path d="M50 -10 V60 M42 -10 H58 M42 60 H58" stroke="#A8480F" stroke-width="3" fill="none"/>
+</g>
+<text x="70" y="472" font-size="19" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Peaks of at least</text>
+<text x="70" y="498" font-size="19" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">0.08 mV</text>
+<text x="460" y="332" font-size="22" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">2. A quiet line</text>
+<g transform="translate(460 364)"><path d="M0 60 h60 l8 -70 l8 84 l6 -14 h70 l8 -70 l8 84 l6 -14 h70 l8 -70 l8 84 l6 -14 h30" fill="none" stroke="#0B6E6C" stroke-width="3" stroke-linejoin="round"/>
+<rect x="0" y="50" width="300" height="20" fill="#A8480F" opacity=".25"/>
+</g>
+<text x="460" y="472" font-size="19" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">60 % of the samples stay</text>
+<text x="460" y="498" font-size="19" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">under 15 % of the peak</text>
+<text x="850" y="332" font-size="22" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">3. A steady rhythm</text>
+<g transform="translate(850 364)"><path d="M0 60 h60 l8 -70 l8 84 l6 -14 h70 l8 -70 l8 84 l6 -14 h70 l8 -70 l8 84 l6 -14 h30" fill="none" stroke="#0B6E6C" stroke-width="3" stroke-linejoin="round"/>
+<path d="M68 -6 H252 M68 -12 V0 M160 -12 V0 M252 -12 V0" transform="translate(0 -4)" stroke="#A8480F" stroke-width="3" fill="none"/>
+</g>
+<text x="850" y="472" font-size="19" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Longest and shortest gaps</text>
+<text x="850" y="498" font-size="19" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">differ by 35 % at most</text>
+<text x="40" y="566" font-size="21" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Three good checks in a row and the heart rate appears. Two bad ones and it is gone.</text>
+</svg>

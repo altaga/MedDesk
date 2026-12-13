@@ -19,13 +19,13 @@ Read this file first. When a document and the source disagree, the source wins.
 | `services/recorder/` | Latest state (`hub.c`), recording files, list of recordings (`catalog.c`) |
 | `services/supervisor/` | Start, watch, restart, fault injection |
 | `services/gateway/` | HTTP and server-sent events on 127.0.0.1 |
-| `devices/` | Firmware: SpO₂ board (root), `ttgo-ecg/`, `m5core2-accel/` |
+| `devices/` | Firmware: `ttgo-spo2/`, `ttgo-ecg/`, `m5core2-accel/`; `common/` is shared by the two TTGO |
 | `dashboard/` | React page; `api/` holds the web view's functions |
 | `scripts/` | QNX build, install, signed updates, WebRTC port, web bridge, FHIR export |
 | `config/system.example.conf` | The running service list and priorities |
 | `docs/decisions/` | Decision records |
 | `docs/research/qnx-linux-comparison.md` | Source of truth for any claim about QNX against Linux |
-| `simulators/` | Development only |
+| `tests/simulators/` | Development only |
 
 ---
 
@@ -66,7 +66,7 @@ Read this file first. When a document and the source disagree, the source wins.
 | Bus messages | `services/bus/include/meddesk/bus.h`, `live.h` |
 | Recording file `MDR1` | `services/common/include/meddesk/record.h` |
 | ECG lines | `devices/ttgo-ecg/src/main.cpp` and `services/adapters/ecg/ecg.c` |
-| SpO₂ lines | `devices/src/main.cpp` and `services/adapters/spo2/spo2.c` |
+| SpO₂ lines | `devices/ttgo-spo2/src/main.cpp` and `services/adapters/spo2/spo2.c` |
 | Wearable messages | `docs/protocols.md` and `services/adapters/accel/accel.c` |
 | HTTP API | `services/gateway/README.md` and `gateway.c` |
 | Update package | `scripts/ota/ota_sign.py` |

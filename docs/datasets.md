@@ -20,7 +20,7 @@ TCP adapters.
 Replay:
 
 ```sh
-cd simulators
+cd tests/simulators
 python -m meddesk_sim.replay --host <gateway> --signals bidmc_01_Signals.csv --numerics bidmc_01_Numerics.csv
 ```
 

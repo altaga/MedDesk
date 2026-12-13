@@ -9,6 +9,7 @@ from html import escape
 from math import log10
 from pathlib import Path
 
+import story
 import wiring
 
 HERE = Path(__file__).parent
@@ -192,4 +193,4 @@ def png(made):
 
 
 if __name__ == "__main__":
-    png(wiring.draw(Canvas, heading, WARM) + [architecture(), priority(), recovery()])
+    png(wiring.draw(Canvas, heading, WARM) + [architecture(), priority(), recovery()] + story.draw(Canvas, heading))

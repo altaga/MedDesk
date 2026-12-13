@@ -48,7 +48,7 @@ def target(command, timeout=120):
 def simulate(seconds, *extra):
     return subprocess.Popen([sys.executable, "-m", "meddesk_sim", "--host", args.target_host,
                              "--duration", str(seconds), *extra],
-                            cwd=ROOT / "simulators", stdout=subprocess.PIPE, text=True)
+                            cwd=ROOT / "tests" / "simulators", stdout=subprocess.PIPE, text=True)
 
 
 def finish(sim, timeout):

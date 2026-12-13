@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # product -> (PlatformIO project, environment)
 PRODUCTS = {
     "m5core2-accel": (ROOT / "devices" / "m5core2-accel", "m5stack-core2"),
-    "ttgo-spo2": (ROOT / "devices", "ttgo-lora32-v1"),
+    "ttgo-spo2": (ROOT / "devices" / "ttgo-spo2", "ttgo-lora32-v1"),
     "ttgo-ecg": (ROOT / "devices" / "ttgo-ecg", "ttgo-lora32-v1"),
 }
 PRIVATE_KEY = Path(os.environ.get("MEDDESK_OTA_KEY", Path.home() / ".meddesk" / "ota_private.pem"))

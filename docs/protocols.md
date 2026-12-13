@@ -17,7 +17,7 @@ A sample is good only while the last status said `leads=on`.
 
 ## SpO₂ board over USB serial
 
-115200 baud. Firmware: [devices/src](../devices/src/main.cpp). Parser: [spo2.c](../services/adapters/spo2/spo2.c).
+115200 baud. Firmware: [devices/ttgo-spo2](../devices/ttgo-spo2/src/main.cpp). Parser: [spo2.c](../services/adapters/spo2/spo2.c).
 
 | Line | Rate | Meaning |
 | --- | --- | --- |

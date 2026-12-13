@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 560" width="1280" height="560" role="img" aria-labelledby="t d"><title id="t">Instrument states</title><desc id="d">No device, no sensor, no cable, standby, bad signal, OK, with what to do in each.</desc><defs><marker id="a0F2A2E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0F2A2E"/></marker><marker id="a0B6E6C" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0B6E6C"/></marker><marker id="a4A6366" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4A6366"/></marker><marker id="aA8480F" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#A8480F"/></marker></defs><rect width="1280" height="560" fill="#F7F9F8"/>
+<text x="40" y="50" font-size="26" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Say what is wrong, in words</text>
+<text x="40" y="78" font-size="16" fill="#4A6366" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Every instrument reports one of these. Each one asks for something different.</text>
+<text x="330" y="124" font-size="19" fill="#4A6366" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">What it means</text>
+<text x="830" y="124" font-size="19" fill="#4A6366" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">What to do</text>
+<rect x="40" y="140" width="1200" height="56" rx="8" fill="#FFFFFF" stroke="#B9C7C8" stroke-width="1.5"/>
+<circle cx="70" cy="168" r="9" fill="#A8480F"/>
+<text x="94" y="176" font-size="22" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">No device</text>
+<text x="330" y="175" font-size="20" fill="#0F2A2E" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">The board is not talking</text>
+<text x="830" y="175" font-size="20" fill="#0F2A2E" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Check the USB cable or the Wi-Fi</text>
+<rect x="40" y="206" width="1200" height="56" rx="8" fill="#FFFFFF" stroke="#B9C7C8" stroke-width="1.5"/>
+<circle cx="70" cy="234" r="9" fill="#A8480F"/>
+<text x="94" y="242" font-size="22" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">No sensor</text>
+<text x="330" y="241" font-size="20" fill="#0F2A2E" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">The board is fine, its chip does not answer</text>
+<text x="830" y="241" font-size="20" fill="#0F2A2E" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Check the wires inside the box</text>
+<rect x="40" y="272" width="1200" height="56" rx="8" fill="#FFFFFF" stroke="#B9C7C8" stroke-width="1.5"/>
+<circle cx="70" cy="300" r="9" fill="#A8480F"/>
+<text x="94" y="308" font-size="22" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">No cable</text>
+<text x="330" y="307" font-size="20" fill="#0F2A2E" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">The ECG cable is unplugged</text>
+<text x="830" y="307" font-size="20" fill="#0F2A2E" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Plug it in</text>
+<rect x="40" y="338" width="1200" height="56" rx="8" fill="#FFFFFF" stroke="#B9C7C8" stroke-width="1.5"/>
+<circle cx="70" cy="366" r="9" fill="#4A6366"/>
+<text x="94" y="374" font-size="22" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Standby</text>
+<text x="330" y="373" font-size="20" fill="#0F2A2E" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Everything works and nobody is connected</text>
+<text x="830" y="373" font-size="20" fill="#0F2A2E" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Put it on</text>
+<rect x="40" y="404" width="1200" height="56" rx="8" fill="#FFFFFF" stroke="#B9C7C8" stroke-width="1.5"/>
+<circle cx="70" cy="432" r="9" fill="#A8480F"/>
+<text x="94" y="440" font-size="22" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Bad signal</text>
+<text x="330" y="439" font-size="20" fill="#0F2A2E" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Something is there, but it cannot be read</text>
+<text x="830" y="439" font-size="20" fill="#0F2A2E" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Adjust the sensor</text>
+<rect x="40" y="470" width="1200" height="56" rx="8" fill="#FFFFFF" stroke="#B9C7C8" stroke-width="1.5"/>
+<circle cx="70" cy="498" r="9" fill="#0B6E6C"/>
+<text x="94" y="506" font-size="22" fill="#0F2A2E" font-weight="600" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">OK</text>
+<text x="330" y="505" font-size="20" fill="#0F2A2E" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">A signal that can be read</text>
+<text x="830" y="505" font-size="20" fill="#0F2A2E" font-weight="400" text-anchor="start" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">Nothing, it is working</text>
+</svg>

@@ -6,5 +6,5 @@ The name and the logo are not covered by the repository's license.
 
 ## Contents
 
-- [docs/brand-spec.md](docs/brand-spec.md): logo architecture, colours, typography, usage rules, icon targets, governance.
-- [assets/logo/](assets/logo/): SVG masters (mark, favicon, lockup, and fixed on-dark variants).
+- [brand-spec.md](brand-spec.md): logo architecture, colours, typography, usage rules, icon targets, governance.
+- [logo/](logo/): SVG masters (mark, favicon, lockup, and fixed on-dark variants).

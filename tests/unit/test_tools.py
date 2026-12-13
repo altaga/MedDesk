@@ -14,7 +14,7 @@ import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "simulators")]
+sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "tests" / "simulators")]
 
 import export_fhir  # noqa: E402
 from meddesk_sim import replay  # noqa: E402

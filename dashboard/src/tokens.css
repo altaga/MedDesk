@@ -1,4 +1,4 @@
-/* Primitives come from brand/docs/brand-spec.md. Components use only the semantic names below them. */
+/* Primitives come from brand/brand-spec.md. Components use only the semantic names below them. */
 :root {
   --p-ink: oklch(26.6% 0.031 211);        /* #0F2A2E */
   --p-paper: oklch(98.1% 0.003 174);      /* #F7F9F8 */
