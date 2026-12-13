@@ -1,4 +1,4 @@
-// Signed over-the-air update (docs/decisions/0006-signed-ota.md).
+// Signed over-the-air update (docs/decisions.md).
 #pragma once
 #include <stddef.h>
 

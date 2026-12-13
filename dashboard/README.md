@@ -16,7 +16,7 @@ npm run dev          # development server; needs an SSH tunnel to a running gate
 ```
 
 The same app can also be published on the web, as a view that connects to the gateway (`api/`, `vercel.json`, built with
-`VITE_CLOUD=1`): see [decision 0007](../docs/decisions/0007-cloud-view.md).
+`VITE_CLOUD=1`): see [decision 0007](../docs/decisions.md#0007-viewers-on-the-web-connect-to-the-gateway-by-webrtc).
 
 Behaviour that matters:
 
@@ -36,9 +36,9 @@ Behaviour that matters:
 - With fault injection on, the operator's page can kill or freeze an adapter and kill the USB serial driver from that
   process's row in "Processes" (the recorder is supervised but not listed there). A process the supervisor has just
   restarted is marked "restarted" for a few seconds. The web view shows the same buttons to any signed-in viewer; the command goes to the gateway on the data channel (see
-  [decision 0007](../docs/decisions/0007-cloud-view.md)).
+  [decision 0007](../docs/decisions.md#0007-viewers-on-the-web-connect-to-the-gateway-by-webrtc)).
 
-Checked with [`tests/integration/dashboard_e2e.py`](../tests/integration/dashboard_e2e.py), including
+Checked with [`tests/target/dashboard_e2e.py`](../tests/target/dashboard_e2e.py), including
 automated accessibility rules (axe-core) in light, dark and unavailable states, and an automated pass with
 the keyboard only (every control reachable with a visible focus ring; a fault triggered with Enter keeps
 focus). Manual screen reader testing and a manual keyboard review have not been done.

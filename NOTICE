@@ -3,11 +3,11 @@ Copyright 2026 The MedDesk authors
 
 Licensed under the Apache License, Version 2.0 (see LICENSE).
 
-The MedDesk name and logo (brand/) are not covered by that license.
+The MedDesk name and logo (docs/images/logo/) are not covered by that license.
 
 Not included in this repository, and under their own terms:
   - QNX Software Development Platform 8.0 (BlackBerry QNX license).
   - The Edge Impulse movement model used by devices/m5core2-accel.
-  - libdatachannel and its dependencies, fetched by scripts/webrtc/build.sh. The two patches in
-    scripts/webrtc/ contain lines of libjuice (MPL-2.0) and usrsctp (BSD-3-Clause) and stay under
+  - libdatachannel and its dependencies, fetched by scripts/web/build.sh. The two patches in
+    scripts/web/ contain lines of libjuice (MPL-2.0) and usrsctp (BSD-3-Clause) and stay under
     the license of the project each one modifies.

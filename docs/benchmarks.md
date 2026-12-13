@@ -1,16 +1,16 @@
 # Benchmarks
 
 Targets are **engineering targets for the prototype**, not medically validated requirements. "Measured"
-refers to the product, produced by [tests/benchmarks/product_bench.py](../tests/benchmarks/product_bench.py)
+refers to the product, produced by [tests/target/product_bench.py](../tests/target/product_bench.py)
 on 2026-12-03.
 
 Blood pressure appears below because it was part of the product when these were measured. It was removed
-later ([decision 0010](decisions/0010-instrument-states.md)).
+later ([decision 0010](decisions.md#0010-each-instrument-reports-a-state-blood-pressure-is-removed)).
 
 **Conditions.** Raspberry Pi 5 8 GB, official power supply and fan, QNX 8.0 (Quick Start image 2026-09-02,
 kernel 2026-06-05), microSD. Simulated instruments on a computer wired to the local network, sending to
 the Pi over Wi-Fi. Services installed with [`scripts/install.sh`](../scripts/install.sh) and priorities
-from [`config/system.example.conf`](../config/system.example.conf). Code: the working tree on top of
+from [`services/system.example.conf`](../services/system.example.conf). Code: the working tree on top of
 commit `afbcd04`, committed together with this file after the measurements.
 
 **What changed since.** The figures in the next sections were taken with simulated instruments over TCP. The ECG
@@ -33,7 +33,7 @@ sends after trying to open its USB port. The 59 ms were read from the supervisor
 target of 10 ms, met with simulated instruments, was not met in those two kills**. The likely cause is opening the
 port; it has not been measured separately. The seconds after that are spent waiting for the board to answer.
 
-![From the death of the adapter to readings on screen](diagrams/recovery.png)
+![From the death of the adapter to readings on screen](images/recovery.png)
 
 ## Results with simulated instruments
 
@@ -64,7 +64,7 @@ Time from the supervisor learning that the ECG adapter died to the first heartbe
 | CPU load above ordinary processes, below the network stack and the services (priority 20, 8 threads) | 1.64 ms | 1.78 ms | 0 | 406, plus 100 |
 
 Each load used about 1 064 CPU seconds in 270 s on four cores. The kills were made by
-[one process started before the load](../tests/benchmarks/kill_loop.c): in an earlier attempt, a shell
+[one process started before the load](../tests/target/kill_loop.c): in an earlier attempt, a shell
 script under the priority 20 load stalled when it had to start another program, and only 14 of its
 kills happened (after the load had ended). The cause of that stall was not established. It did not affect
 the supervisor, which starts the replacement adapter while the load runs.
@@ -78,7 +78,7 @@ recorder added no mark during the kills.
 ## Network stack restart (R2)
 
 Two runs on 2026-12-03 with the services running and the simulators sending, on the working tree after
-commit `95b6834`. The [script](../tests/benchmarks/net_recovery.sh) kills `io-sock` (network stack and
+commit `95b6834`. The [script](../tests/target/net_recovery.sh) kills `io-sock` (network stack and
 Wi-Fi driver) and the network daemons, waits 10 s on purpose and starts them again. A reboot is armed
 first and only a new SSH connection from the other computer cancels it.
 
@@ -106,7 +106,7 @@ Limits of this result:
 - **The recording of this run holds no "unavailable" mark for the interruption**: the adapters that would
   have written it were replaced when the stack died, so it appears only as missing time. The recorder now
   writes the mark itself when a stream stays silent 0.5 s past its limit. That was verified by killing the
-  ECG adapter with [silent_streams.py](../tests/integration/silent_streams.py) (mark 2.01 s after the last
+  ECG adapter with [silent_streams.py](../tests/target/silent_streams.py) (mark 2.01 s after the last
   sample; the previous recorder wrote none), **not by another network restart**.
 - The dashboard in a browser was not observed during the run.
 
@@ -131,7 +131,7 @@ dashboard clients was not measured.
 | Finding | Before | Change | After |
 | --- | --- | --- | --- |
 | Load above the recorder: the supervisor took on a lower priority and killed healthy services; about 60 s of recording lost | 4 false kills | fixed-priority supervisor channel, own log thread, priority and buffer changes | none observed |
-| Restarts waited for the recording file system ([decision 0004](decisions/0004-nothing-critical-waits-for-the-disk.md)) | 45 of 100 over 10 ms, worst 72 ms | services log through the supervisor, inherit no disk file, installed on another file system | 0 of 300, worst 1.8 ms |
+| Restarts waited for the recording file system ([decision 0004](decisions.md#0004-supervision-and-acquisition-never-wait-for-the-recording-file-system)) | 45 of 100 over 10 ms, worst 72 ms | services log through the supervisor, inherit no disk file, installed on another file system | 0 of 300, worst 1.8 ms |
 | The recorder held a lock while preparing data for disk; under load a publish waited for it | 2 of 4 starved runs over 1 ms (worst 1.5 ms) | only copy under the lock | 5 runs, worst 81 µs |
 
 ## Limits of these results
@@ -154,4 +154,4 @@ dashboard clients was not measured.
 ## Comparison with Linux
 
 Done with experimental programs on the same Raspberry Pi 5, including the cases where QNX performed
-worse. See the [report](research/qnx-linux-comparison.md).
+worse. See the [report](qnx-linux.md).

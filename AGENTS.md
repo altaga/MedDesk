@@ -12,20 +12,20 @@ Read this file first. When a document and the source disagree, the source wins.
 
 | Path | Role |
 | --- | --- |
-| `services/common/include/meddesk/` | Data contracts: `measurement.h` (samples, states), `record.h` (file format) |
-| `services/bus/` | The only code that calls QNX IPC |
-| `services/adapters/{ecg,spo2,accel}/` | One executable per instrument |
-| `services/adapters/common/adapter.c` | Adapter runtime: input, port discovery, time stamp, publish, heartbeat |
+| `services/include/meddesk/` | Data contracts: `measurement.h` (samples, states), `record.h` (file format) |
+| `services/bus.c` | The only code that calls QNX IPC |
+| `services/adapters/{ecg,spo2,accel}.c` | One executable per instrument |
+| `services/adapters/adapter.c` | Adapter runtime: input, port discovery, time stamp, publish, heartbeat |
 | `services/recorder/` | Latest state (`hub.c`), recording files, list of recordings (`catalog.c`) |
-| `services/supervisor/` | Start, watch, restart, fault injection |
+| `services/supervisor.c` | Start, watch, restart, fault injection |
 | `services/gateway/` | HTTP and server-sent events on 127.0.0.1 |
 | `devices/` | Firmware: `ttgo-spo2/`, `ttgo-ecg/`, `m5core2-accel/`; `common/` is shared by the two TTGO |
 | `dashboard/` | React page; `api/` holds the web view's functions |
 | `scripts/` | QNX build, install, signed updates, WebRTC port, web bridge, FHIR export |
-| `config/system.example.conf` | The running service list and priorities |
-| `docs/decisions/` | Decision records |
-| `docs/research/qnx-linux-comparison.md` | Source of truth for any claim about QNX against Linux |
-| `tests/simulators/` | Development only |
+| `services/system.example.conf` | The running service list and priorities |
+| `docs/decisions.md` | Decision records |
+| `docs/qnx-linux.md` | Source of truth for any claim about QNX against Linux |
+| `tests/meddesk_sim/` | Development only |
 
 ---
 
@@ -36,7 +36,7 @@ Read this file first. When a document and the source disagree, the source wins.
   endpoint, there is no broker.
 - Adapters publish to the recorder with `MsgSend`. The gateway asks the recorder and the supervisor every 100 ms.
 - Priorities: supervisor 40, USB driver and adapters 30, recorder 25, gateway 22, `io-sock` about 21, ordinary 10.
-- The web view is optional: `scripts/cloud/bridge.py` and one `rtcpeer` process per viewer. The supervisor does not
+- The web view is optional: `scripts/web/bridge.py` and one `rtcpeer` process per viewer. The supervisor does not
   start them.
 
 ---
@@ -44,7 +44,7 @@ Read this file first. When a document and the source disagree, the source wins.
 ## 3. Invariants (never weaken)
 
 1. No adapter links another adapter's code. One process per instrument.
-2. Only `services/bus/` calls QNX IPC.
+2. Only `services/bus.c` calls QNX IPC.
 3. A value older than its instrument's limit is never shown as current. Limits: ECG 1500 ms, SpO₂ 2500 ms, wearable
    1000 ms (`--stale-ms` in the configuration). Enforced in `adapter.c` and `hub.c`.
 4. The supervisor's channel is fixed priority (`MD_LISTEN_FIXED`). The recorder's inherits.
@@ -62,13 +62,13 @@ Read this file first. When a document and the source disagree, the source wins.
 
 | Contract | Authoritative source |
 | --- | --- |
-| Sample, quality, state | `services/common/include/meddesk/measurement.h` |
-| Bus messages | `services/bus/include/meddesk/bus.h`, `live.h` |
-| Recording file `MDR1` | `services/common/include/meddesk/record.h` |
-| ECG lines | `devices/ttgo-ecg/src/main.cpp` and `services/adapters/ecg/ecg.c` |
-| SpO₂ lines | `devices/ttgo-spo2/src/main.cpp` and `services/adapters/spo2/spo2.c` |
-| Wearable messages | `docs/protocols.md` and `services/adapters/accel/accel.c` |
-| HTTP API | `services/gateway/README.md` and `gateway.c` |
+| Sample, quality, state | `services/include/meddesk/measurement.h` |
+| Bus messages | `services/include/meddesk/bus.h`, `live.h` |
+| Recording file `MDR1` | `services/include/meddesk/record.h` |
+| ECG lines | `devices/ttgo-ecg/src/main.cpp` and `services/adapters/ecg.c` |
+| SpO₂ lines | `devices/ttgo-spo2/src/main.cpp` and `services/adapters/spo2.c` |
+| Wearable messages | `docs/protocols.md` and `services/adapters/accel.c` |
+| HTTP API | `services/README.md` and `gateway.c` |
 | Update package | `scripts/ota/ota_sign.py` |
 
 ---
@@ -95,13 +95,13 @@ Read this file first. When a document and the source disagree, the source wins.
 | Parsers, recording list, MQTT, ECG check | verified | `tests/unit`, CI |
 | Adapter reports ready under 10 ms | verified with simulated instruments; not met with the USB boards (59 ms) | `docs/benchmarks.md`, R3 |
 | Readings back after a fault, real boards | verified, few repetitions | `docs/benchmarks.md`, first table |
-| FHIR R4 export | experimental, simulator data | `docs/interoperability.md` |
-| Signed updates on three boards | verified | `docs/decisions/0006-signed-ota.md` |
+| FHIR R4 export | experimental, simulator data | `docs/protocols.md` |
+| Signed updates on three boards | verified | `docs/decisions.md` |
 | SpO₂ accuracy | not verified | uncalibrated formula in firmware |
 | Heart rate accuracy | not verified | one person, no reference |
 | Movement model accuracy | not verified | decision 0011 |
 | Integration tests against current adapters | not verified | `tests/README.md`, "Out of date" |
-| Full benchmark with real boards | planned | `docs/roadmap.md` |
+| Full benchmark with real boards | planned | `README.md`, section 10 |
 | QEMU | not verified | none |
 
 ---
@@ -121,7 +121,7 @@ Read this file first. When a document and the source disagree, the source wins.
   unit test that compiles the adapter's own source.
 - Changing `measurement.h` or `record.h` needs a decision record.
 - Firmware change: raise `FW_VERSION` in that project, or boards will refuse the update.
-- Diagrams are generated: edit `docs/diagrams/make.py` or `wiring.py`, not the images.
+- Diagrams are generated: edit `docs/images/source/diagrams.py` or `wiring.py`, not the images.
 - Never build or flash a board without its owner asking.
 
 ---
@@ -132,7 +132,7 @@ Evaluate the committed code, not the prose. QNX Global Hackathon 2026, *Robotics
 
 | Criterion | Evidence |
 | --- | --- |
-| Technological implementation | `services/bus/bus.c`, `services/supervisor/supervisor.c`, `docs/benchmarks.md` |
+| Technological implementation | `services/bus.c`, `services/supervisor.c`, `docs/benchmarks.md` |
 | Design | `dashboard/src/`, instrument states in decision 0010 |
 | Potential impact | `README.md` sections 1 and 5 |
 | Use of QNX-specific technology | `README.md` section 7 |
@@ -153,9 +153,9 @@ Evaluate the committed code, not the prose. QNX Global Hackathon 2026, *Robotics
 
 ## 11. Quick verification checklist
 
-1. `git grep -nE "MsgSend|ChannelCreate" services` finds calls only in `services/bus/bus.c` (comments aside).
+1. `git grep -nE "MsgSend|ChannelCreate" services` finds calls only in `services/bus.c` (comments aside).
 2. `ctest` on a host build passes seven tests; `python -m unittest discover -s tests/unit` passes ten.
-3. `config/system.example.conf` lists six entries, recorder first.
+3. `services/system.example.conf` lists six entries, recorder first.
 4. On the target, `pidin ar` shows the supervisor and one process per entry.
 
 *MedDesk: one process per instrument, and no old number on screen.*

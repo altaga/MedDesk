@@ -1,5 +1,5 @@
 /// <reference types="node" />
-// Shared by the cloud functions (docs/decisions/0007-cloud-view.md). Everything fails closed: a missing
+// Shared by the cloud functions (docs/decisions.md). Everything fails closed: a missing
 // setting or an unreachable store answers 503, never data.
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 

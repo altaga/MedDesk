@@ -7,9 +7,9 @@
 > **Disclaimer:** This is a hackathon prototype for demonstration only. It is not a medical device, it has not been
 > reviewed by any regulator or validated clinically, and it must not be used on patients or for clinical decisions.
 
-**Are you a judge?** These are the short paths: [the QNX message library](../services/bus/bus.c),
-[the supervisor](../services/supervisor/supervisor.c), [how to build and run it on QNX 8.0](build.md),
-[every measurement](benchmarks.md) and [QNX against Linux on the same board](research/qnx-linux-comparison.md).
+**Are you a judge?** These are the short paths: [the QNX message library](../services/bus.c),
+[the supervisor](../services/supervisor.c), [how to build and run it on QNX 8.0](build.md),
+[every measurement](benchmarks.md) and [QNX against Linux on the same board](qnx-linux.md).
 
 ## Introduction:
 
@@ -78,7 +78,7 @@ Anyone can write three rules, so we also put a **Kill** button next to each inst
 
 Two instruments arrive by USB. The third one has no cable at all.
 
-![Both TTGO boards by USB and the M5Stack by Wi-Fi to the Raspberry Pi 5](diagrams/connection.png)
+![Both TTGO boards by USB and the M5Stack by Wi-Fi to the Raspberry Pi 5](images/connection.png)
 
 Notice what is missing: no sensor is wired to the Raspberry Pi. Each one has its own ESP32 that does the delicate signal
 work and sends finished values. If a chip gets stuck, it is stuck in its own box.
@@ -99,7 +99,7 @@ screen and passes the samples on.
 
 Both boards share one piece of perfboard, because an ECG signal does not enjoy loose jumper wires. This is the wiring:
 
-![ECG wiring, wire by wire](diagrams/wiring-ecg.png)
+![ECG wiring, wire by wire](images/wiring-ecg.png)
 
 It is plain SPI plus one interrupt wire, which lets the chip raise its hand when it has new samples.
 
@@ -146,7 +146,7 @@ A table with a pulse is funny for about a minute. Then you remember what the pro
 So we stopped asking the chip. The board now looks at the last five seconds of signal and decides by itself whether that
 is an ECG at all:
 
-![The signal path and the three checks](diagrams/ecg-signal.png)
+![The signal path and the three checks](images/ecg-signal.png)
 
 The three questions fit in very little code, and the same C file runs on the board and in our automatic tests:
 
@@ -188,7 +188,7 @@ light matter as much as the code, so the sensor got its own printed clip:
 
 Only four wires leave the clip, and they go straight to the second TTGO:
 
-![SpO2 wiring, wire by wire](diagrams/wiring-spo2.png)
+![SpO2 wiring, wire by wire](images/wiring-spo2.png)
 
 With the lid off there is almost nothing to see, which is how we like it:
 
@@ -199,7 +199,7 @@ With the lid off there is almost nothing to see, which is how we like it:
 Blood that carries oxygen absorbs less red light and a little more infrared. Each heartbeat pushes new blood into the finger, so both lights
 pulse, and comparing the two pulses gives the percentage.
 
-![Red and infrared pulses, their ratio and the formula](diagrams/spo2-light.png)
+![Red and infrared pulses, their ratio and the formula](images/spo2-light.png)
 
 In the firmware it is two lines:
 
@@ -256,7 +256,7 @@ words on that screen are that nobody is listening.
 
 There is no big MedDesk program inside this case. There are six small ones, and a supervisor that starts them:
 
-![Processes and priorities inside the Raspberry Pi](diagrams/architecture.png)
+![Processes and priorities inside the Raspberry Pi](images/architecture.png)
 
 Each adapter reads one instrument, checks the values and stamps the time. The recorder keeps the latest state of
 everything. The gateway feeds the web page. The numbers in the corners are priorities, and their order is the design: a
@@ -288,7 +288,7 @@ return MsgSend(coid, msg, n, NULL, 0) == -1 ? -1 : 0;
 ```
 
 Nobody in MedDesk is allowed to wait for ever. Everything that touches the kernel's messaging lives in
-[one file of about 200 lines](../services/bus/bus.c), so you can read it in one sitting.
+[one file of about 200 lines](../services/bus.c), so you can read it in one sitting.
 
 ## Why QNX?
 
@@ -298,7 +298,7 @@ QNX 8.0 and on Raspberry Pi OS, ten times per scenario, and wrote down our predi
 The main question was simple. Somebody urgent needs an answer from somebody unimportant, and the processor is completely
 busy. How long does the urgent one wait?
 
-![2.3 microseconds with a QNX message, about 14.5 seconds with a socket, queue or pipe](diagrams/priority-inheritance.png)
+![2.3 microseconds with a QNX message, about 14.5 seconds with a socket, queue or pipe](images/priority-inheritance.png)
 
 With a QNX message, **2.3 µs**. The kernel knows who is waiting for whom and lends the caller's urgency to the one that
 has to answer. With a socket, a queue or a pipe, on either system, the request sat there until the load ended, **14.5
@@ -308,14 +308,14 @@ seconds** later.
 
 We also restarted a dead adapter over and over on both systems:
 
-![Adapter restart on QNX and Linux, typical and worst case](diagrams/restart-linux-qnx.png)
+![Adapter restart on QNX and Linux, typical and worst case](images/restart-linux-qnx.png)
 
 Linux is about three times faster on a normal day, and it also won with idle sockets and pipes. What we were looking for
 was the bad day. Under load, the worst restart on QNX took 3.4 ms. The worst one on Linux took 854.
 
 So, is QNX the only way to build this? No. A careful design on Linux can avoid those 14.5 seconds. On QNX it comes with the
 message, and for a box that has to behave on its worst day we prefer not to depend on being careful. [Both sides are in
-the report](research/qnx-linux-comparison.md).
+the report](qnx-linux.md).
 
 ### The inheritance that bit us:
 
@@ -325,7 +325,7 @@ Borrowed priority works in both directions. Each time the web page asked the sup
 important process in the box dropped to the priority of a web page. With the processor busy it fell behind, decided that
 everybody else was late, and started killing healthy services. Our guardian had become the failure.
 
-![Supervisor priority before and after the fixed priority flag](diagrams/fixed-priority.png)
+![Supervisor priority before and after the fixed priority flag](images/fixed-priority.png)
 
 It cost about 60 seconds of recording in that test. The fix is one flag that tells the kernel that this process listens
 to everyone and lowers itself for nobody:
@@ -370,7 +370,7 @@ heart is the best sight this project has given us.
 "No data" is a terrible message. It does not tell you whether to move a cable, a finger or a chair. So each instrument
 explains itself:
 
-![The states of an instrument and what to do in each one](diagrams/instrument-states.png)
+![The states of an instrument and what to do in each one](images/instrument-states.png)
 
 The words are the same on the dashboard and on the little screens of the boards. They always talk about the equipment
 and never about the person's health.
@@ -395,7 +395,7 @@ operating system ends the process.
 
 There are two buttons because there are two ways to die:
 
-![Kill is reported by the kernel, freeze is found by the missing heartbeat](diagrams/kill-freeze.png)
+![Kill is reported by the kernel, freeze is found by the missing heartbeat](images/kill-freeze.png)
 
 *Kill* is honest. The process is gone and the kernel tells us immediately. *Freeze* is the nasty one, the second problem
 from the beginning of this story: the process is still in the list, looking perfectly fine, doing nothing. It is the missing
@@ -409,7 +409,7 @@ One millisecond between the death and the replacement, and 59 ms until it says i
 "recovers in one millisecond" on the cover. But a process that is back is not a number on the screen, so we measured the
 whole way:
 
-![Timeline from the kill to the readings on screen](diagrams/recovery.png)
+![Timeline from the kill to the readings on screen](images/recovery.png)
 
 The readings return in **2.4 to 2.9 seconds**, because the USB port has to open and the board has to speak again. In
 between, when the last sample is 1.5 seconds old, the heart rate disappears. An empty space is honest. An old 86 is not.
@@ -436,20 +436,20 @@ a few repetitions, and there an adapter needs about 59 ms to be ready instead of
 The gateway has no server open to the internet, and we still wanted to show it from anywhere. The answer is an introduction
 service: a small website checks your access key, introduces your browser to the Raspberry Pi, and leaves.
 
-![The web service introduces the browser and the gateway, the readings travel directly](diagrams/web-path.png)
+![The web service introduces the browser and the gateway, the readings travel directly](images/web-path.png)
 
 From then on the readings travel straight from the Raspberry Pi to the browser, encrypted, and are stored nowhere on the
 way. If the internet goes down, the only one who loses anything is the person watching from far away.
 
 The WebRTC library we chose did not know QNX, so we ported it. In the process we discovered that on QNX it was falling
-back to a weak random generator for its credentials. The [patch is in the repository](../scripts/webrtc/README.md).
+back to a weak random generator for its credentials. The [patch is in the repository](../scripts/README.md#webrtc-data-channels-on-qnx).
 
 ## Updating the boards:
 
 Nobody wants to open a case for every new firmware. The gateway can deliver it, but the board
 has the last word:
 
-![Signed update: the board checks the signature and keeps the old version if the new one does not report](diagrams/signed-update.png)
+![Signed update: the board checks the signature and keeps the old version if the new one does not report](images/signed-update.png)
 
 First the signature. Then a trial: if the new version cannot deliver readings, the board goes back to the previous one by
 itself. We got to like the idea that even an update has to earn its place.
@@ -470,7 +470,7 @@ That export is experimental and has only been tried with simulated data.
 
 A gateway that fits in a hand, two instrument boxes and a wearable. Nothing here needs the cloud to keep reading.
 
-![From the first services on 2 December to this story on the 13th](diagrams/diary.png)
+![From the first services on 2 December to this story on the 13th](images/diary.png)
 
 ## Commentary and future rollout:
 

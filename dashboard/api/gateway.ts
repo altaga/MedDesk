@@ -1,4 +1,4 @@
-// The gateway's bridge (scripts/cloud/bridge.py) asks here for waiting viewers and leaves its answers.
+// The gateway's bridge (scripts/web/bridge.py) asks here for waiting viewers and leaves its answers.
 // Authenticated by HMAC-SHA256 over "signal.<timestamp ms>.<body>".
 import { command, guard, hmac, reply, same, script, settings } from "./_lib.js";
 

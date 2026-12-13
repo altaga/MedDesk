@@ -41,7 +41,7 @@ secrets.h
 *.pem
 *.key
 
-# Edge Impulse export (its license does not allow redistributing it here): see devices/m5core2-accel/README.md
+# Edge Impulse export (its license does not allow redistributing it here): see docs/hardware.md
 devices/m5core2-accel/lib/Armic_inferencing/
 
 # Internal working notes (scripts, interview guide, name clearance): never published

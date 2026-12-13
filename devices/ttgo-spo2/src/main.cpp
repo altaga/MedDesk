@@ -79,7 +79,7 @@ struct Reading {
 static Reading last = {false, 0, 0, 0};
 static uint16_t lastIr = 0, lastRed = 0;
 static const char *status = "Pon el dedo";
-static uint8_t validRun = 0;  // readings in a row; the gateway trusts the 4th (services/adapters/spo2)
+static uint8_t validRun = 0;  // readings in a row; the gateway trusts the 4th (services/adapters/spo2.c)
 
 // Live trace: 128 points (one per OLED column), 50 points/s -> ~2.5 s on screen.
 // The trace is the IR signal minus a slow running mean, so only the pulsatile

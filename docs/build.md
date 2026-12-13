@@ -12,9 +12,6 @@ QNX license, the SDP and a board that boots.
 | Firmware | PlatformIO, Arduino framework |
 | QEMU | not tested |
 
-Getting the license, the SDP and a first boot is covered by a separate
-[codelab draft](codelab/qnx-rpi5-setup-from-signup.md).
-
 ## 1. Services, on the build computer
 
 The services are cross-compiled. The compiler on the Raspberry Pi image lacks a header the serial adapters need
@@ -37,8 +34,9 @@ cd dashboard && npm ci && npm run build      # results in dashboard/dist/
 `<target>` is the board's SSH name. The services expect to be started from this directory.
 
 ```sh
-ssh <target> mkdir -p meddesk/build meddesk/dashboard
-scp -r config scripts <target>:meddesk/
+ssh <target> mkdir -p meddesk/build meddesk/dashboard meddesk/services
+scp services/system.example.conf <target>:meddesk/services/
+scp -r scripts <target>:meddesk/
 scp build-qnx/* <target>:meddesk/build/
 scp -r dashboard/dist <target>:meddesk/dashboard/
 ```
@@ -57,11 +55,11 @@ The supervisor starts the driver. Do not start it by hand as well.
 ```sh
 cd meddesk
 sudo sh scripts/install.sh
-sudo /usr/local/meddesk/bin/meddesk-supervisor --config config/system.example.conf --bin /usr/local/meddesk/bin
+sudo /usr/local/meddesk/bin/meddesk-supervisor --config services/system.example.conf --bin /usr/local/meddesk/bin
 ```
 
 Programs are installed on a different file system from the recordings on purpose
-([decision 0004](decisions/0004-nothing-critical-waits-for-the-disk.md)). Stop everything with Ctrl+C.
+([decision 0004](decisions.md#0004-supervision-and-acquisition-never-wait-for-the-recording-file-system)). Stop everything with Ctrl+C.
 
 `--fault-injection` at the end of the last command turns on the kill and freeze buttons.
 
@@ -104,4 +102,4 @@ python -m unittest discover -s tests/unit                                       
 
 What each test covers, and which ones are out of date, is in [tests/](../tests/).
 The QNX-specific behaviour can be seen alone, without instruments, in the
-[priority inheritance codelab](codelab/priority-inheritance/).
+[priority inheritance codelab](codelab/).

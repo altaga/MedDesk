@@ -2,8 +2,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="brand/logo/meddesk-lockup-on-dark.svg">
-    <img src="brand/logo/meddesk-lockup.svg" alt="MedDesk" width="360">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo/meddesk-lockup-on-dark.svg">
+    <img src="docs/images/logo/meddesk-lockup.svg" alt="MedDesk" width="360">
   </picture>
 </p>
 
@@ -27,8 +27,8 @@ Built for the [QNX Global Hackathon 2026](https://qnx.devpost.com/), category *R
 - **Build and run on QNX 8.0:** [docs/build.md](docs/build.md)
 - **Where QNX is used, file by file:** [jump ↓](#7-where-to-find-qnx-in-the-code)
 - **Measured results:** [docs/benchmarks.md](docs/benchmarks.md)
-- **QNX against Linux on the same board, including where Linux won:** [report](docs/research/qnx-linux-comparison.md)
-- **Try the key QNX idea alone, without any sensor:** [priority inheritance codelab](docs/codelab/priority-inheritance/)
+- **QNX against Linux on the same board, including where Linux won:** [report](docs/qnx-linux.md)
+- **Try the key QNX idea alone, without any sensor:** [priority inheritance codelab](docs/codelab/)
 - **Parts and wiring:** [docs/hardware.md](docs/hardware.md)
 
 Humans: this README. AI agents: read [AGENTS.md](AGENTS.md).
@@ -50,7 +50,7 @@ no longer current must never look current.
 Three instruments, three processes. Two small boards read the body and talk over USB. The third is worn on the arm and
 talks over Wi-Fi. All of them end in a Raspberry Pi 5 running QNX.
 
-![Wiring picture: an ECG 3 Click and a MAX30100, each on its own TTGO board, go by USB to a Raspberry Pi 5; an M5Stack Core2 joins by Wi-Fi](docs/diagrams/connection.png)
+![Wiring picture: an ECG 3 Click and a MAX30100, each on its own TTGO board, go by USB to a Raspberry Pi 5; an M5Stack Core2 joins by Wi-Fi](docs/images/connection.png)
 
 There is a close-up of each board, wire by wire, in [docs/hardware.md](docs/hardware.md). Each board shows its state on its
 own screen, with the same words the dashboard uses. If the board says *standby* and the page says something else, the
@@ -100,7 +100,7 @@ has enough signal to trust it.
 Inside the Raspberry Pi there is no big program, only small ones that send each other messages. A supervisor starts
 them, watches them and replaces them.
 
-![Processes, priorities and messages inside the Raspberry Pi 5](docs/diagrams/architecture.png)
+![Processes, priorities and messages inside the Raspberry Pi 5](docs/images/architecture.png)
 
 The order of the priorities is the design. Adapters run at 30, above the recorder at 25, above the gateway at 22. A
 browser that asks for too much slows the page down, not the acquisition. The supervisor sits at 40 so that it can
@@ -118,7 +118,7 @@ board, ten runs per scenario, and wrote the predictions down first.
 One result decided it. Take a server with low priority, keep every core busy with more important work, and let an
 urgent client call that server:
 
-![An urgent request answered in 2.3 microseconds by native message and in about 14.5 seconds by socket, queue or pipe](docs/diagrams/priority-inheritance.png)
+![An urgent request answered in 2.3 microseconds by native message and in about 14.5 seconds by socket, queue or pipe](docs/images/priority-inheritance.png)
 
 With a QNX message, the kernel knows who has to answer, so it lends that process the urgency of the caller. With a
 socket, a queue or a pipe, on either system, the request waited until the load ended. In MedDesk this means an adapter
@@ -127,14 +127,14 @@ starved on purpose, the **worst delivery took 81 µs** and nothing was lost.
 
 **We are not claiming that QNX is better at everything.** In the same tests Linux was faster on idle sockets and pipes,
 and restarted a typical process about three times faster. Linux can also avoid the 14.5 seconds if you design for it. On
-QNX it comes with the message. The [full report](docs/research/qnx-linux-comparison.md) has both sides.
+QNX it comes with the message. The [full report](docs/qnx-linux.md) has both sides.
 
 ## 6. Kill it
 
 The dashboard has a *Kill* and a *Freeze* button next to each adapter. They are real: the supervisor sends a signal to
 the process. This is what follows a kill:
 
-![Timeline: the process is relaunched in under 2 ms, reports ready at about 59 ms, the stream is marked unavailable at 1.5 s, and readings return after 2.4 to 2.9 s](docs/diagrams/recovery.png)
+![Timeline: the process is relaunched in under 2 ms, reports ready at about 59 ms, the stream is marked unavailable at 1.5 s, and readings return after 2.4 to 2.9 s](docs/images/recovery.png)
 
 A process that is back is not yet a reading on the screen, so we show each step. **The supervisor relaunches the adapter
 in under 2 ms.** With the real boards it reports ready in about 59 ms, and **readings return in 2.4 to 2.9 seconds**. Until 1.5 s
@@ -159,13 +159,13 @@ All the QNX message passing is behind one small library, so it can be read in on
 
 | QNX feature | Where | What for |
 | --- | --- | --- |
-| `MsgSend`, `MsgReceive`, `name_attach` | [`bus.c`](services/bus/bus.c) | Every sample, state and command |
-| Priority inheritance | [`bus.c`](services/bus/bus.c), [`recorder.c`](services/recorder/recorder.c) | Adapters lend the recorder their priority |
-| `_NTO_CHF_FIXED_PRIORITY` | [`bus.c`](services/bus/bus.c) | The supervisor must not inherit anyone's priority |
-| Pulses | [`bus.c`](services/bus/bus.c) | Heartbeats that never block the sender |
-| `TimerTimeout` | [`bus.c`](services/bus/bus.c) | No message can wait for ever: 250 ms at most |
-| `ConnectClientInfo` | [`bus.c`](services/bus/bus.c) | The kernel says who is calling, not the caller |
-| `devc-serusb`, `io-sock` as processes | [`supervisor.c`](services/supervisor/supervisor.c), [`netrestart.sh`](scripts/netrestart.sh) | Drivers and network restarted like any service |
+| `MsgSend`, `MsgReceive`, `name_attach` | [`bus.c`](services/bus.c) | Every sample, state and command |
+| Priority inheritance | [`bus.c`](services/bus.c), [`recorder.c`](services/recorder/recorder.c) | Adapters lend the recorder their priority |
+| `_NTO_CHF_FIXED_PRIORITY` | [`bus.c`](services/bus.c) | The supervisor must not inherit anyone's priority |
+| Pulses | [`bus.c`](services/bus.c) | Heartbeats that never block the sender |
+| `TimerTimeout` | [`bus.c`](services/bus.c) | No message can wait for ever: 250 ms at most |
+| `ConnectClientInfo` | [`bus.c`](services/bus.c) | The kernel says who is calling, not the caller |
+| `devc-serusb`, `io-sock` as processes | [`supervisor.c`](services/supervisor.c), [`netrestart.sh`](scripts/netrestart.sh) | Drivers and network restarted like any service |
 
 The third row fixes a fault we caused ourselves. Inheritance also works downwards: a server takes on the priority of a *less* important
 client too. Our supervisor was dropping to the gateway's priority every time the page asked for its status, and under
@@ -190,7 +190,7 @@ We found these by measuring, not by reading the code.
 
 The second one changed the architecture. While a recording is being made durable, anything else that touches that file
 system waits. So services are installed on another file system, print through the supervisor, and never open a file on
-the recording disk ([decision 0004](docs/decisions/0004-nothing-critical-waits-for-the-disk.md)).
+the recording disk ([decision 0004](docs/decisions.md#0004-supervision-and-acquisition-never-wait-for-the-recording-file-system)).
 
 ## 9. Security
 
@@ -199,21 +199,21 @@ A box that can be killed from a web page needs a clear boundary.
 - **The local page** is served on the loopback interface only and reached through SSH. Sessions live in a
   `__Host-` cookie that scripts cannot read, and every command needs a role and a CSRF value.
 - **The web page** gets its readings straight from the Raspberry Pi over an encrypted WebRTC channel. They are not
-  stored on the web. This needed a [port of libdatachannel to QNX](scripts/webrtc/), in which we found that its
+  stored on the web. This needed a [port of libdatachannel to QNX](scripts/web/), in which we found that its
   ICE library was falling back to `rand()` for credentials on QNX, and fixed it.
 - **Firmware updates** are signed on the build computer. A board checks the signature before writing, refuses older
   versions, and goes back to the previous one by itself if the new one cannot report
-  ([decision 0006](docs/decisions/0006-signed-ota.md)).
+  ([decision 0006](docs/decisions.md#0006-firmware-updates-are-signed-on-the-build-pc-and-delivered-by-the-gateway)).
 
 Not covered: the wearable's MQTT link has a password but no encryption of its own, and the gateway has no TLS or audit
 trail. With fault injection on, anyone holding the web access key can kill processes
-([decision 0007](docs/decisions/0007-cloud-view.md)).
+([decision 0007](docs/decisions.md#0007-viewers-on-the-web-connect-to-the-gateway-by-webrtc)).
 
 ## 10. What works and what does not
 
 **Working now:** the three instruments with their states, supervision and restart, recording on request, the dashboard,
 fault injection, signed updates on the three boards, and an experimental FHIR R4 export that passed the HL7 validator
-with no errors on simulator data ([what that does not mean](docs/interoperability.md)).
+with no errors on simulator data ([what that does not mean](docs/protocols.md#fhir-export)).
 
 **Limits we know about:**
 
@@ -225,7 +225,9 @@ with no errors on simulator data ([what that does not mean](docs/interoperabilit
 - One Raspberry Pi is a single point of failure.
 
 **Next:** repeat the benchmarks with the real boards, calibrate SpO₂ against a reference, and
-connect one commercial instrument ([roadmap](docs/roadmap.md)).
+give the
+integration tests an input the USB adapters accept, add TLS and an audit trail to the gateway, and connect one
+commercial instrument.
 
 ## 11. Code map
 
@@ -236,7 +238,8 @@ connect one commercial instrument ([roadmap](docs/roadmap.md)).
 | [dashboard/](dashboard/) | React and TypeScript page, local and web |
 | [docs/hardware.md](docs/hardware.md) | Parts, pins and cases |
 | [docs/](docs/) | Build, architecture, protocols, benchmarks, decisions, codelab |
-| [tests/](tests/) | Unit tests, integration tests and benchmarks |
+| [scripts/](scripts/) | Build, install, signed updates, web view |
+| [tests/](tests/) | Unit tests, tests that run on the target, simulators |
 
 This repository was started on 2 December 2026, inside the submission period. The movement model is older: the same
 author trained it for another project, Armic.

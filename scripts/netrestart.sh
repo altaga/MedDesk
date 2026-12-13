@@ -7,7 +7,7 @@
 # Rule: a reboot is armed BEFORE anything is touched. Only this script cancels it, once the board has an
 # address again, answers ping from its router and runs its SSH server. If the network does not come back,
 # the board reboots, which restores its normal boot configuration: nothing persistent is changed.
-# The manual version, confirmed from another computer, is tests/benchmarks/net_recovery.sh.
+# The manual version, confirmed from another computer, is tests/target/net_recovery.sh.
 export PATH=/proc/boot:/system/bin:/system/sbin:/usr/bin:/usr/sbin:/sbin:/bin
 STATE=/data/var/meddesk-net
 LOG=$STATE/net.log

@@ -1,4 +1,4 @@
-// Signed firmware update over the USB serial link (docs/decisions/0006-signed-ota.md).
+// Signed firmware update over the USB serial link (docs/decisions.md).
 #pragma once
 
 // Call every loop: it reads the gateway's commands. `sensorOk` means the running firmware is measuring;

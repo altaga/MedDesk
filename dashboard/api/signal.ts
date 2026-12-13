@@ -1,5 +1,5 @@
 // A signed-in viewer asks the gateway for a direct WebRTC connection: it leaves its offer here and picks up
-// the gateway's answer. Readings never pass through this service (docs/decisions/0007-cloud-view.md).
+// the gateway's answer. Readings never pass through this service (docs/decisions.md).
 import { randomBytes } from "node:crypto";
 import { guard, readSession, reply, same, sameOrigin, script } from "./_lib.js";
 

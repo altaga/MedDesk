@@ -1,10 +1,10 @@
-/* Unit test of the wearable line parser (services/adapters/accel/accel.c). Runs on any host. */
+/* Unit test of the wearable line parser (services/adapters/accel.c). Runs on any host. */
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
 
 #define MEDDESK_ACCEL_NO_MAIN
-#include "../../services/adapters/accel/accel.c"
+#include "../../services/adapters/accel.c"
 
 int main(void)
 {

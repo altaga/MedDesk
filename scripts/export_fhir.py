@@ -4,7 +4,7 @@
 
 Scope and limits:
   * For interoperability experiments. One export of simulator data passed the HL7 validator against
-    FHIR 4.0.1 and its vital signs profiles with no errors (docs/interoperability.md). That does not
+    FHIR 4.0.1 and its vital signs profiles with no errors (docs/protocols.md). That does not
     certify anything. There is no patient: the subject only says so.
   * Observations are "preliminary": nobody has verified the readings.
   * Numeric signals are reduced to the last value of each interval. Interruptions are kept, as

@@ -123,7 +123,7 @@ static void keepLink(uint32_t now) {
   esp_mqtt_client_start(mqtt);
 }
 
-// MedDesk mark (brand/logo): two posts with slanted tops and a notched core, column by column.
+// MedDesk mark (docs/images/logo): two posts with slanted tops and a notched core, column by column.
 static void drawMark(M5Canvas &g, int x, int y, int w, int gap, int h, int slant, int coreTop, int notch,
                      uint32_t body, uint32_t core) {
   for (int c = 0; c < w; c++) {

@@ -1,9 +1,9 @@
-/* Unit test of the MAX30100 SpO2 line parser (services/adapters/spo2/spo2.c). Runs on any host. */
+/* Unit test of the MAX30100 SpO2 line parser (services/adapters/spo2.c). Runs on any host. */
 #include <assert.h>
 #include <stdio.h>
 
 #define MEDDESK_SPO2_NO_MAIN
-#include "../../services/adapters/spo2/spo2.c"
+#include "../../services/adapters/spo2.c"
 
 int md_adapter_run(const md_adapter_def_t *def, int argc, char **argv)
 {

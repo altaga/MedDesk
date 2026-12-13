@@ -10,7 +10,7 @@
 constexpr int SCREEN_CURVE_POINTS = 128;  // one per column
 constexpr int SCREEN_CURVE_TOP = 43, SCREEN_CURVE_BOTTOM = 63;
 
-// MedDesk mark (brand/logo): two posts with slanted tops and a notched core, column by column.
+// MedDesk mark (docs/images/logo): two posts with slanted tops and a notched core, column by column.
 inline void screenMark(Adafruit_SSD1306 &d, int x, int y, int w, int gap, int h, int slant, int coreTop, int notch) {
   for (int c = 0; c < w; c++) {
     const int top = slant * c / (w - 1);

@@ -1,10 +1,10 @@
-/* Unit test of the ECG 3 Click line parser (services/adapters/ecg/ecg.c). Runs on any host. */
+/* Unit test of the ECG 3 Click line parser (services/adapters/ecg.c). Runs on any host. */
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
 
 #define MEDDESK_ECG_NO_MAIN
-#include "../../services/adapters/ecg/ecg.c"
+#include "../../services/adapters/ecg.c"
 
 /* md_adapter_run is provided by the QNX adapter runtime; the parser test does not need it. */
 int md_adapter_run(const md_adapter_def_t *def, int argc, char **argv)

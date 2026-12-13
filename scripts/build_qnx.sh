@@ -15,15 +15,15 @@ OUT=${1:-build-qnx}
 CC=ntoaarch64-gcc
 S=services
 mkdir -p "$OUT"
-FLAGS="-std=gnu11 -O2 -g -Wall -Wextra -D_QNX_SOURCE -I$S/common/include -I$S/bus/include -I$S/adapters/common/include"
-BUS=$S/bus/bus.c
-ADAPTER="$S/adapters/common/adapter.c $S/adapters/common/mqtt.c $BUS"
+FLAGS="-std=gnu11 -O2 -g -Wall -Wextra -D_QNX_SOURCE -I$S/include"
+BUS=$S/bus.c
+ADAPTER="$S/adapters/adapter.c $S/adapters/mqtt.c $BUS"
 for name in ecg spo2 accel; do
-    $CC $FLAGS -o "$OUT/meddesk-adapter-$name" "$S/adapters/$name/$name.c" $ADAPTER -lsocket -lm
+    $CC $FLAGS -o "$OUT/meddesk-adapter-$name" "$S/adapters/$name.c" $ADAPTER -lsocket -lm
 done
 $CC $FLAGS -o "$OUT/meddesk-recorder" $S/recorder/recorder.c $S/recorder/hub.c $S/recorder/catalog.c $BUS
 $CC $FLAGS -o "$OUT/meddesk-gateway" $S/gateway/gateway.c $S/gateway/feed.c $S/gateway/json.c $BUS -lsocket -lm
-$CC $FLAGS -o "$OUT/meddesk-load" $S/load/load.c
-$CC $FLAGS -o "$OUT/meddesk-supervisor" $S/supervisor/supervisor.c $BUS
+$CC $FLAGS -o "$OUT/meddesk-load" $S/load.c
+$CC $FLAGS -o "$OUT/meddesk-supervisor" $S/supervisor.c $BUS
 $CC $FLAGS -I$S/recorder -o "$OUT/test_hub" tests/unit/test_hub.c $S/recorder/hub.c $BUS
 echo "built in $OUT"
