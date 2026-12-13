@@ -23,6 +23,7 @@ Built for the [QNX Global Hackathon 2026](https://qnx.devpost.com/), category *R
 
 ## Fast links
 
+- **The full story, with photos of every board:** [Hackster write-up](hackster/README.md)
 - **Build and run on QNX 8.0:** [docs/BUILD.md](docs/BUILD.md)
 - **Where QNX is used, file by file:** [jump ↓](#7-where-to-find-qnx-in-the-code)
 - **Measured results:** [docs/benchmarks.md](docs/benchmarks.md)
