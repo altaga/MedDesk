@@ -64,7 +64,7 @@ Anyone can write three rules, so we also put a **Kill** button next to each inst
 - MikroE ECG 3 Click, with the Maxim MAX30003 × 1
 - MAX30100 pulse oximeter module × 1
 - M5Stack Core2 for AWS × 1
-- Dry copper electrodes on elastic bands × 3
+- Dry electrodes × 3: polished copper, conductive silver paint, snap stud and elastic band
 - 3D-printed cases and finger clip
 
 **Software**
@@ -95,9 +95,10 @@ wonderful antenna.
 The chip is a MAX30003 on a MikroE Click board. The TTGO stands in front of it, reads it, draws the trace on its own
 screen and passes the samples on.
 
-![Close-up of the ECG 3 Click and the TTGO in the case](images/ecg-boards.jpg)
+![Close-up of the ECG 3 Click with the MAX30003, the electrode jack and the 3.3 V jumper](images/ecg-boards.jpg)
 
-Both boards share one piece of perfboard, because an ECG signal does not enjoy loose jumper wires. This is the wiring:
+Look at the small *PWR SEL* jumper: it is set to 3.3 V, because the pins of the ESP32 do not survive 5 V. Both boards share
+one piece of perfboard, since an ECG signal does not enjoy loose jumper wires. This is the wiring:
 
 ![ECG wiring, wire by wire](images/wiring-ecg.png)
 
@@ -105,16 +106,31 @@ It is plain SPI plus one interrupt wire, which lets the chip raise its hand when
 
 ### Dry electrodes:
 
-Hospital electrodes are stickers with gel. They work very well, once. We had already fallen for dry electrodes in an
-earlier project, [a wearable that looks for cardiac abnormalities](https://www.hackster.io/Altaga/ai-detection-of-cardiac-abnormalities-2ead56),
+The usual ECG electrode is a disposable sticker with gel. One of them for a few minutes is no problem. A patient who has
+to wear several every day, or move and do things with them on, has a different experience: stickers that pull on the skin
+each time they come off, and have to be replaced again and again. It becomes very uncomfortable. **Dry electrodes were
+developed for that patient**: no gel, no adhesive, and the same electrode goes back on the next day.
+
+We had already fallen for them in an earlier project,
+[a wearable that looks for cardiac abnormalities](https://www.hackster.io/Altaga/ai-detection-of-cardiac-abnormalities-2ead56),
 and we went back to them.
 
-![A copper electrode on its elastic band](images/electrode.jpg)
+![Front of the electrode: polished copper](images/electrode-front.jpg)
 
-*A copper plate on an elastic band. Nothing to throw away.*
+*This side touches the skin. Nothing to peel off, nothing to throw away.*
 
-There is no gel, no sticker and no waste. The price is a worse contact with the skin, and that price is paid in
-software.
+Ours have three parts, from the skin to the cable:
+
+1. **A polished copper plate**, the side that touches the skin.
+2. **Conductive silver paint** on the back of the plate, which makes the electrical contact with the connector.
+3. **A snap stud**, the same kind a disposable electrode has, so the normal ECG cable clips on.
+
+![Back of the electrode: silver paint and the snap stud](images/electrode-back.jpg)
+
+*The side nobody sees does the electrical work.*
+
+An elastic band holds the plate against the skin, so putting one on is like putting on a wristband. The price is a worse contact
+than gel gives, and more noise when the person moves. That price is paid in software.
 
 ### Cleaning the signal:
 
@@ -161,16 +177,14 @@ not a diagnosis.
 
 ### First heartbeat:
 
-This is the box from the moment it gets power. Look at the number, not at the trace:
+We press reset and the box starts again. Look at the number, not at the trace:
 
-![The ECG board starting: beats first, heart rate later](images/ecg-board.gif)
+![The ECG board starting: beats first, heart rate later](images/ecg-board.webp)
 
-The beats are there within seconds, and the heart rate is still two dashes. The board is drawing what it sees and
+The beats are there within seconds, marked as *bad signal*, and the heart rate is still two dashes. The board is drawing what it sees and
 refusing to say what it does not know yet.
 
-![Four moments of the ECG screen: logo, first beat, beats without number, 106 bpm](images/ecg-screen.png)
-
-*Four moments of the same clip. The number is the last thing to arrive, on purpose.*
+The number is the last thing to arrive, about nine seconds after the reset. That is on purpose.
 
 ## The pulse oximeter:
 
@@ -182,19 +196,21 @@ back.
 The MAX30100 is a bare module, and a bare module next to a moving finger measures mostly the moving. Pressure and room
 light matter as much as the code, so the sensor got its own printed clip:
 
-![The printed finger clip](images/finger-clip.jpg)
+![The printed finger clip with the red light of the MAX30100 on](images/finger-clip.jpg)
 
-*The sensor waits inside, facing the finger.*
+*The MAX30100 at work inside its clip.*
 
 Only four wires leave the clip, and they go straight to the second TTGO:
 
 ![SpO2 wiring, wire by wire](images/wiring-spo2.png)
 
-With the lid off there is almost nothing to see, which is how we like it:
-
-![The open SpO2 box with a finger in the clip](images/spo2-inside.jpg)
-
 ### From light to a percentage:
+
+![The clip with the sensor off](images/finger-clip-off.jpg)
+
+![The same clip with the red LED on](images/finger-clip-on.jpg)
+
+*Off and on. The infrared light is there too, but our eyes miss it.*
 
 Blood that carries oxygen absorbs less red light and a little more infrared. Each heartbeat pushes new blood into the finger, so both lights
 pulse, and comparing the two pulses gives the percentage.
@@ -216,13 +232,12 @@ read its percentage as an estimate.
 The first seconds of an oximeter are a lie. The signal is still settling, and once, with no finger in the clip, we got
 a very confident 84.9 %.
 
-![The SpO2 board starting with a finger in the clip](images/spo2-board.gif)
+![The SpO2 board starting with a finger in the clip](images/spo2-board.webp)
 
-That is why the first readings are held back. Then the estimate climbs as the pulse gets cleaner:
+That is why the first readings are held back. In this clip the number takes about twelve seconds
+to come back after a reset, starts at 90 and settles around 92 %.
 
-![Four moments of the SpO2 screen: logo, settling, 88, 98](images/spo2-screen.png)
-
-*The curve explains the number. While it slides downhill, do not believe it. When it becomes a saw, you can.*
+The curve explains the number. While it slides downhill, do not believe it. When it becomes a saw, you can.
 
 This is also why the box sends the curve to the gateway, 50 points per second, and not only the percentage. A number
 cannot tell you that the clip is badly placed. A curve can, at a glance.
@@ -231,7 +246,7 @@ cannot tell you that the clip is badly placed. A curve can, at a glance.
 
 The third instrument lives on the arm and does everything by itself: it measures, it thinks and it has its own battery.
 
-![The M5Stack Core2 with its screen labelled](images/wearable-parts.jpg)
+![The wearable connected: OK, sending to MedDesk](images/wearable-screen.jpg)
 
 Inside the M5Stack Core2 there is an accelerometer and a gyroscope. Every two seconds an Edge Impulse model looks at both
 and votes between four movements: rest, bicep curl, elbow flexion and lateral raise. The model runs on the device, so
@@ -243,7 +258,7 @@ had ever seen, and it kept answering without complaining. We have not measured i
 
 ### Our favourite screen:
 
-![The wearable saying NO LINK because the gateway is not answering](images/wearable-screen.jpg)
+![The wearable without a link, with the parts of its screen labelled](images/wearable-parts.jpg)
 
 *NO LINK: MedDesk not answering.*
 
@@ -401,11 +416,11 @@ There are two buttons because there are two ways to die:
 from the beginning of this story: the process is still in the list, looking perfectly fine, doing nothing. It is the missing
 heartbeat that gives it away.
 
-Here are two real kills, as the supervisor wrote them:
+Here are three real kills, as the supervisor wrote them:
 
-![Supervisor log after killing the ECG and SpO2 adapters](images/supervisor-log.png)
+![Supervisor log after killing the ECG adapter, the SpO2 adapter and the USB driver](images/supervisor-log.png)
 
-One millisecond between the death and the replacement, and 59 ms until it says it is ready. We could stop here and write
+Take the first two. One millisecond between the death and the replacement, and 59 ms until the adapter says it is ready. We could stop here and write
 "recovers in one millisecond" on the cover. But a process that is back is not a number on the screen, so we measured the
 whole way:
 
@@ -413,6 +428,27 @@ whole way:
 
 The readings return in **2.4 to 2.9 seconds**, because the USB port has to open and the board has to speak again. In
 between, when the last sample is 1.5 seconds old, the heart rate disappears. An empty space is honest. An old 86 is not.
+
+### The number that disappears:
+
+This is the third rule, caught on camera. The oximeter has gone to standby. At first its last number is still recent enough:
+
+![SpO2 panel in standby, still showing 96](images/number-old.png)
+
+Three seconds later it has passed its limit, and it is gone:
+
+![SpO2 panel in standby with a dash instead of the number](images/number-gone.png)
+
+### Two instruments, one driver:
+
+The third kill in that log is the mean one. Both wired instruments talk through the same USB driver, so we killed the
+driver:
+
+![The USB driver was just killed: ECG and SpO2 say No device, motion is still OK, and the log shows every restart](images/driver-killed.png)
+
+Both go dark and say *No device*. The 86 and the 96 are the last numbers, still within their limits, and seconds later
+they were gone too. The wearable comes by Wi-Fi and does not even notice. On QNX the driver is one more
+process, so it was running again after 0.433 ms, and nobody had to restart the Raspberry Pi.
 
 ## Results:
 

@@ -11,8 +11,6 @@
 > cleared or approved by any agency, has not been clinically validated, and must not be used on patients or for any
 > clinical decision.
 
-![The Raspberry Pi 5 in its printed MedDesk case](docs/images/cover.jpg)
-
 **A bedside gateway on QNX 8.0 and a Raspberry Pi 5 that reads an ECG, a pulse oximeter and a wireless wearable, gives
 each one its own process, and lets you kill any of them live to see what happens to the rest.**
 
@@ -52,14 +50,12 @@ no longer current must never look current.
 Three instruments, three processes. Two small boards read the body and talk over USB. The third is worn on the arm and
 talks over Wi-Fi. All of them end in a Raspberry Pi 5 running QNX.
 
-![The four pieces: gateway, ECG, pulse oximeter and wearable](docs/images/the-set.jpg)
+<p align="center"><img src="docs/images/the-set.jpg" alt="The four pieces: gateway, ECG, pulse oximeter and wearable" width="640"></p>
 
-That is the whole set: one gateway and three instruments. This is how they connect:
+These are development boards, not medical instruments. The readings are real, from real sensors, and **uncalibrated**.
 
-![Wiring picture: an ECG 3 Click and a MAX30100, each on its own TTGO board, go by USB to a Raspberry Pi 5; an M5Stack Core2 joins by Wi-Fi](docs/images/connection.png)
-
-Each board shows its state on its own screen, with the same words the dashboard uses. If the board says *standby* and
-the page says something else, the fault is between the two. The parts are these:
+<details>
+<summary><b>Parts list and connection diagram</b></summary>
 
 | Thing | Qty | Role |
 | --- | --- | --- |
@@ -69,77 +65,103 @@ the page says something else, the fault is between the two. The parts are these:
 | MAX30100 | 1 | SpO₂ and pulse curve |
 | M5Stack Core2 for AWS | 1 | Wireless wearable: motion and an on-board movement model |
 
-These are development boards, not medical instruments. The readings are real, from real sensors, and **uncalibrated**.
+![Wiring picture: an ECG 3 Click and a MAX30100, each on its own TTGO board, go by USB to a Raspberry Pi 5; an M5Stack Core2 joins by Wi-Fi](docs/images/connection.png)
+
+Pins, jumpers and firmware notes are in [docs/hardware.md](docs/hardware.md).
+
+</details>
 
 ### The ECG
 
-![The ECG box open, with every part labelled](docs/images/ecg-parts.jpg)
+<table><tr>
+<td width="50%" valign="top"><img src="docs/images/ecg-parts.jpg" alt="The ECG box open, with every part labelled"><br><sub>Everything in the ECG box.</sub></td>
+<td width="50%" valign="top"><img src="docs/images/ecg-boards.jpg" alt="Close-up of the ECG 3 Click with the MAX30003, the electrode jack and the 3.3 V jumper"><br><sub>The ECG 3 Click, set to the 3.3 V that the ESP32 needs.</sub></td>
+</tr></table>
 
-The MAX30003 on the click board reads the heart's signal. The TTGO in front of it draws the trace on its own screen and
-sends the samples on. Both share one piece of perfboard, because an ECG signal does not enjoy loose jumper wires:
+The MAX30003 on the click board reads the heart's signal. The TTGO draws the trace on its own screen and sends the
+samples on.
 
-![Close-up of the ECG 3 Click and the TTGO in the case](docs/images/ecg-boards.jpg)
+<details>
+<summary><b>ECG wiring, wire by wire</b></summary>
 
-The connection is plain SPI plus one interrupt wire, which lets the chip say when it has new samples:
+Plain SPI plus one interrupt wire, which lets the chip say when it has new samples.
 
 ![ECG wiring, wire by wire](docs/images/wiring-ecg.png)
 
-The electrodes are dry: a copper plate on an elastic band, with no gel and nothing to throw away. The price is a worse
-contact with the skin, and the software has to deal with it.
+</details>
 
-![A copper electrode on its elastic band](docs/images/electrode.jpg)
+**Why dry electrodes.** The usual ECG electrode is a disposable sticker with gel. One of them for a few minutes is no problem. A patient who has
+to wear several every day, or move and do things with them on, has a different experience: stickers that pull on the skin
+each time they come off, and have to be replaced again and again. It becomes very uncomfortable. **Dry electrodes were
+developed for that patient**: no gel, no adhesive, and the same electrode goes back on the next day.
+
+<table><tr>
+<td width="50%" valign="top"><img src="docs/images/electrode-front.jpg" alt="Front of the electrode: polished copper"><br><sub>Front: polished copper, the side that touches the skin.</sub></td>
+<td width="50%" valign="top"><img src="docs/images/electrode-back.jpg" alt="Back of the electrode: silver paint and the snap stud"><br><sub>Back: conductive silver paint and the stud for the cable.</sub></td>
+</tr></table>
+
+Ours have three parts, from the skin to the cable:
+
+1. **A polished copper plate**, the side that touches the skin.
+2. **Conductive silver paint** on the back of the plate, which makes the electrical contact with the connector.
+3. **A snap stud**, the same kind a disposable electrode has, so the normal ECG cable clips on.
+
+An elastic band holds each one in place, so putting them on is like putting on a wristband. The price is a worse contact
+with the skin than gel gives, and more noise when the person moves. The software has to deal with that, and
+[section 3](#3-one-heartbeat-end-to-end) shows how.
 
 ### The pulse oximeter
 
-![The pulse oximeter with every part labelled](docs/images/spo2-parts.jpg)
+<table><tr>
+<td width="50%" valign="top"><img src="docs/images/spo2-parts.jpg" alt="The pulse oximeter with every part labelled"><br><sub>Only four wires leave the clip.</sub></td>
+<td width="50%" valign="top"><img src="docs/images/finger-clip.jpg" alt="The printed finger clip with the red light of the MAX30100 on"><br><sub>The MAX30100 at work inside its printed clip.</sub></td>
+</tr></table>
 
-A bare sensor next to a moving finger measures mostly the movement, so the MAX30100 has its own printed clip. The sensor
-waits inside, facing the finger:
+A bare sensor next to a moving finger measures mostly the movement, so the MAX30100 has its own printed clip. This is its
+board starting again, with a finger in the clip:
 
-![The printed finger clip](docs/images/finger-clip.jpg)
+<p align="center"><img src="docs/images/spo2-board.webp" alt="SpO2 board after a reset: logo, dashes, then a percentage and the pulse curve" width="480"></p>
 
-Only four wires leave the clip, and they go straight to the second TTGO:
+We press reset, and the number takes about twelve seconds to come back. Until then there are only dashes. It starts at 90
+and settles around 92 %. No reference oximeter was connected, so we cannot say how close that is.
 
-![SpO2 wiring, wire by wire](docs/images/wiring-spo2.png)
-
-With the lid off there is almost nothing else to see:
-
-![The open SpO2 box with a finger in the clip](docs/images/spo2-inside.jpg)
+<details>
+<summary><b>From light to a percentage, and the wiring</b></summary>
 
 The sensor shines red and infrared light into the finger. Both pulse with each heartbeat, and comparing the two pulses
-gives the percentage. The constants are a general approximation, so read it as an estimate:
+gives the percentage. The constants are a general approximation, so read it as an estimate.
+
+<table><tr>
+<td width="50%" valign="top"><img src="docs/images/finger-clip-off.jpg" alt="The clip with the sensor off"><br><sub>Off.</sub></td>
+<td width="50%" valign="top"><img src="docs/images/finger-clip-on.jpg" alt="The same clip with the red LED on"><br><sub>On. The infrared light is there too, but the eye does not see it.</sub></td>
+</tr></table>
 
 ![Red and infrared pulses, their ratio and the formula](docs/images/spo2-light.png)
 
-This is the board from power-on, with a finger in the clip:
+Four wires go straight to the second TTGO:
 
-![SpO2 board starting up: dashes first, then a percentage and the pulse curve](docs/images/spo2-board.gif)
+![SpO2 wiring, wire by wire](docs/images/wiring-spo2.png)
 
-It shows dashes until it has a reading. The first numbers are low, about 85 %, and climb to 97 or 98 % within a few
-seconds. We left that in: it is how the prototype behaves today. Four moments of the same start:
-
-![Four moments of the SpO2 screen: logo, settling, 88, 98](docs/images/spo2-screen.png)
+</details>
 
 ### The wearable
 
-![The M5Stack Core2 with its screen labelled](docs/images/wearable-parts.jpg)
+<table><tr>
+<td width="50%" valign="top"><img src="docs/images/wearable-screen.jpg" alt="The wearable connected: OK, sending to MedDesk"><br><sub><b>OK</b>: sending to MedDesk.</sub></td>
+<td width="50%" valign="top"><img src="docs/images/wearable-parts.jpg" alt="The wearable without a link, with the parts of its screen labelled"><br><sub><b>NO LINK</b>: the gateway is not answering.</sub></td>
+</tr></table>
 
-The Core2 has the motion chip, the screen and the battery inside. A model on the device tells apart four movements, and
-the Raspberry Pi receives its raw output. The screen also says when nobody is listening. In this photo the gateway was
-not answering:
-
-![The wearable saying NO LINK because the gateway is not answering](docs/images/wearable-screen.jpg)
+A model on the device tells apart four movements, and the Raspberry Pi receives its raw output. The sensor keeps
+working without the gateway, and the screen says that nobody is listening.
 
 ### The gateway
 
-![The gateway case with its parts labelled](docs/images/raspberry-parts.jpg)
+<table><tr>
+<td width="50%" valign="top"><img src="docs/images/raspberry-parts.jpg" alt="The gateway case with its parts labelled"><br><sub>Both wired instruments plug into its USB ports.</sub></td>
+<td width="50%" valign="top"><img src="docs/images/raspberry-case.jpg" alt="The Raspberry Pi 5 in its MedDesk QNX case"><br><sub>The printed case, closed.</sub></td>
+</tr></table>
 
-A Raspberry Pi 5 with its fan, in a printed case. The two wired instruments plug into its USB ports. It runs every
-service, and it needs no cloud to keep reading.
-
-![The Raspberry Pi 5 in its MedDesk QNX case](docs/images/raspberry-case.jpg)
-
-Pins, jumpers and firmware notes are in [docs/hardware.md](docs/hardware.md).
+A Raspberry Pi 5 with its fan. It runs every service, and it needs no cloud to keep reading.
 
 ## 3. One heartbeat, end to end
 
@@ -159,16 +181,19 @@ Step 2 exists because the chip was wrong. With dry copper electrodes, its own co
 were worn and *on* while they lay on the table, and it reported 32 to 52 bpm from noise. We replaced it with a check on
 the signal itself: [`ecg_check.h`](devices/ttgo-ecg/src/ecg_check.h).
 
+<details>
+<summary><b>The signal path and the three checks</b></summary>
+
 ![The signal path and the three checks](docs/images/ecg-signal.png)
 
-This is the board from the moment it gets power:
+</details>
 
-![ECG board starting up: the trace is already drawn while the heart rate shows dashes, then a number appears](docs/images/ecg-board.gif)
+This is the board after we press reset:
 
-You can see the check at work. The beats are on the screen first, but the heart rate stays as dashes until the board
-has enough signal to trust it. The same clip in four moments:
+<p align="center"><img src="docs/images/ecg-board.webp" alt="ECG board after a reset: logo, beats marked as bad signal with dashes, then the heart rate" width="480"></p>
 
-![Four moments of the ECG screen: logo, first beat, beats without number, 106 bpm](docs/images/ecg-screen.png)
+You can see the check at work. The beats are on the screen within seconds, but the board calls them *bad signal* and
+shows dashes. The heart rate comes back about nine seconds after the reset, when there is enough signal to trust it.
 
 ## 4. Architecture
 
@@ -181,11 +206,15 @@ The order of the priorities is the design. Adapters run at 30, above the recorde
 browser that asks for too much slows the page down, not the acquisition. The supervisor sits at 40 so that it can
 always act.
 
-Every instrument also reports a **state**, because "no data" is not enough for the person in front of it. *No device*
-means check the USB cable. *No sensor* means the board is alive and its chip is not. *No cable* means the ECG lead is
-unplugged. *Standby* means everything works and nobody is connected. *Bad signal* means look at the electrodes.
+Every instrument also reports a **state**, in words, because "no data" does not tell you whether to move a cable or a
+finger. Each board shows the same words on its own screen.
+
+<details>
+<summary><b>The six states and what to do in each one</b></summary>
 
 ![The states of an instrument and what to do in each one](docs/images/instrument-states.png)
+
+</details>
 
 ### The dashboard
 
@@ -193,26 +222,29 @@ Everything ends on one screen. The instruments are on the left, and the processe
 
 ![The dashboard with the three instruments live](docs/images/dashboard.png)
 
-Each instrument is one colour, one curve and one big number. The ECG has its one-millivolt bar for scale, and says on the
-same panel that it is not calibrated:
+Each reading is one colour, one curve and one big number. Both panels say that they are not calibrated.
 
-![ECG panel with its trace and heart rate](docs/images/dashboard-ecg.png)
-
-The oximeter follows the same layout, with the pulse curve:
-
-![SpO2 panel with the pulse curve and 92 %](docs/images/dashboard-spo2.png)
+<table><tr>
+<td width="50%" valign="top"><img src="docs/images/dashboard-ecg.png" alt="ECG panel with its trace and heart rate"><br><sub>ECG, with its one-millivolt bar for scale.</sub></td>
+<td width="50%" valign="top"><img src="docs/images/dashboard-spo2.png" alt="SpO2 panel with the pulse curve and 92 %"><br><sub>Pulse curve and SpO₂.</sub></td>
+</tr></table>
 
 One sensor listens to electricity on the skin and the other looks at light in a finger. They use different chips, boards
 and processes, but there is only one heart. We measured the distance between beats on both curves of that capture:
 
-![Beats marked on both curves: 86 per minute on each](docs/images/two-sensors-one-heart.png)
+<p align="center"><img src="docs/images/two-sensors-one-heart.png" alt="Beats marked on both curves: 86 per minute on each" width="600"></p>
 
 Both give 86 per minute, and so does the dashboard. Seven intervals are not a validation, but the two agree.
 
-This was the first version, on 3 December, when the data still came from **simulators**. The ECG is down and the rest of
-the page keeps going. The blood pressure panel is gone today, because there was never a real instrument behind it:
+<details>
+<summary><b>The first version, with simulated data</b></summary>
+
+On 3 December the data still came from **simulators**. The ECG is down and the rest of the page keeps going. The blood
+pressure panel is gone today, because there was never a real instrument behind it.
 
 ![First version of the dashboard, with simulated instruments and the ECG down](docs/images/dashboard-first-version.png)
+
+</details>
 
 ## 5. Why QNX
 
@@ -230,38 +262,66 @@ can always deliver a sample, even if the recorder alone would be starved. In the
 starved on purpose, the **worst delivery took 81 µs** and nothing was lost.
 
 **We are not claiming that QNX is better at everything.** In the same tests Linux was faster on idle sockets and pipes,
-and restarted a typical process about three times faster. Its worst restart under load was another matter:
+and restarted a typical process about three times faster. Its worst restart under load was another matter: 854 ms, against
+3.4 ms on QNX. Linux can also avoid the 14.5 seconds if you design for it. On QNX it comes with the message.
+
+<details>
+<summary><b>Adapter restart on both systems, typical and worst case</b></summary>
 
 ![Adapter restart on QNX and Linux, typical and worst case](docs/images/restart-linux-qnx.png)
 
-The worst restart took 3.4 ms on QNX and 854 ms on Linux. Linux can also avoid the 14.5 seconds if you design for it. On
-QNX it comes with the message. The [full report](docs/qnx-linux.md) has both sides.
+The [full report](docs/qnx-linux.md) has both sides.
+
+</details>
 
 ## 6. Kill it
 
 The dashboard has a *Kill* and a *Freeze* button next to each adapter. They are real: the supervisor sends a signal to
 the process.
 
-![Process list with Kill and Freeze buttons](docs/images/dashboard-processes.png)
+<table><tr>
+<td width="50%" valign="top"><img src="docs/images/dashboard-processes.png" alt="Process list with Kill and Freeze buttons"><br><sub>The buttons on the dashboard.</sub></td>
+<td width="50%" valign="top"><img src="docs/images/supervisor-log.png" alt="Supervisor log after killing the ECG adapter, the SpO2 adapter and the USB driver"><br><sub>Three real kills, as the supervisor wrote them.</sub></td>
+</tr></table>
 
 There are two buttons because there are two ways to fail. A killed process is gone, and the kernel says so at once. A
-frozen one is still in the list, looking fine and doing nothing, and only its missing heartbeat gives it away:
+frozen one is still in the list, looking fine and doing nothing, and only its missing heartbeat gives it away.
+
+<details>
+<summary><b>Kill and freeze, step by step</b></summary>
 
 ![Kill is reported by the kernel, freeze is found by the missing heartbeat](docs/images/kill-freeze.png)
 
-Here are two real kills, as the supervisor wrote them:
+</details>
 
-![Supervisor log after killing the ECG and SpO2 adapters](docs/images/supervisor-log.png)
-
-And this is everything that follows a kill, until the readings are back:
+This is everything that follows a kill, until the readings are back:
 
 ![Timeline: the process is relaunched in under 2 ms, reports ready at about 59 ms, the stream is marked unavailable at 1.5 s, and readings return after 2.4 to 2.9 s](docs/images/recovery.png)
 
 A process that is back is not yet a reading on the screen, so we show each step. **The supervisor relaunches the adapter
 in under 2 ms.** With the real boards it reports ready in about 59 ms, and **readings return in 2.4 to 2.9 seconds**. Until 1.5 s
-after the last sample the page still counts it as current; after that it shows no number at all.
+after the last ECG sample the page still counts it as current; after that it shows no number at all.
 
-Other faults, on the real hardware unless noted:
+The pulse oximeter has its own limit, 2.5 s. The board went to standby, and these two captures are three seconds apart:
+
+<table><tr>
+<td width="50%" valign="top"><img src="docs/images/number-old.png" alt="SpO2 panel in standby, still showing 96"><br><sub>18:57:37. The last number is still within its limit.</sub></td>
+<td width="50%" valign="top"><img src="docs/images/number-gone.png" alt="SpO2 panel in standby with a dash instead of the number"><br><sub>18:57:40. Too old, so it is gone.</sub></td>
+</tr></table>
+
+### Kill the driver they share
+
+Both wired instruments depend on one USB driver, so we killed that too. This is the page at that moment:
+
+![The USB driver was just killed: ECG and SpO2 say No device, motion is still OK, and the log shows every restart](docs/images/driver-killed.png)
+
+ECG and SpO₂ say *No device* and their curves go dark. The last 86 and 96 were still within their limits. After four
+seconds without data both panels were empty. Motion comes by Wi-Fi and does not notice. The log on the right
+shows the driver running again after 0.433 ms. Nobody restarted the Raspberry Pi.
+
+### The other faults
+
+On the real hardware unless noted:
 
 | Fault | What happens |
 | --- | --- |
@@ -292,8 +352,6 @@ The third row fixes a fault we caused ourselves. Inheritance also works downward
 *less* important client too. Our supervisor was dropping to the gateway's priority every time the page asked for its
 status, and under load it then killed healthy services.
 
-![Supervisor priority before and after the fixed priority flag](docs/images/fixed-priority.png)
-
 The fix is one flag:
 
 ```c
@@ -302,6 +360,13 @@ if (mode == MD_LISTEN_FIXED) {
                              _NTO_CHF_COID_DISCONNECT | _NTO_CHF_UNBLOCK);
     if (chid != -1) dpp = dispatch_create_channel(chid, 0);
 ```
+
+<details>
+<summary><b>The supervisor's priority, before and after</b></summary>
+
+![Supervisor priority before and after the fixed priority flag](docs/images/fixed-priority.png)
+
+</details>
 
 ## 8. What measuring made us change
 
@@ -326,14 +391,22 @@ A box that can be killed from a web page needs a clear boundary.
 - **The web page** gets its readings straight from the Raspberry Pi over an encrypted WebRTC channel. They are not
   stored on the web. This needed a [port of libdatachannel to QNX](scripts/web/), in which we found that its
   ICE library was falling back to `rand()` for credentials on QNX, and fixed it.
-
-![The web service introduces the browser and the gateway, the readings travel directly](docs/images/web-path.png)
-
 - **Firmware updates** are signed on the build computer. A board checks the signature before writing, refuses older
   versions, and goes back to the previous one by itself if the new one cannot report
   ([decision 0006](docs/decisions.md#0006-firmware-updates-are-signed-on-the-build-pc-and-delivered-by-the-gateway)).
 
+<details>
+<summary><b>How the web view and the updates work</b></summary>
+
+The web service introduces the browser and the gateway. The readings travel directly:
+
+![The web service introduces the browser and the gateway, the readings travel directly](docs/images/web-path.png)
+
+A new firmware has to prove itself twice, by its signature and by reporting readings:
+
 ![Signed update: the board checks the signature and keeps the old version if the new one does not report](docs/images/signed-update.png)
+
+</details>
 
 Not covered: the wearable's MQTT link has a password but no encryption of its own, and the gateway has no TLS or audit
 trail. With fault injection on, anyone holding the web access key can kill processes

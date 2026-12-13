@@ -1,4 +1,4 @@
-"""Makes the labelled photos, close-ups and screen strips from the originals next to this file.
+"""Makes the labelled photos, close-ups and dashboard panels from the originals next to this file.
 
     python -B docs/images/source/photos.py          # needs: pip install pillow playwright (uses the installed Chrome)
 
@@ -9,7 +9,7 @@ import io
 import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageFilter
 
 SRC = Path(__file__).parent
 HERE = SRC.parent
@@ -58,23 +58,7 @@ def crop(name, im, box, width=1280):
     im.save(HERE / name, quality=90) if name.endswith("jpg") else im.save(HERE / name, optimize=True)
 
 
-def strip(name, gif, box, frames, turn=0, step=0.1):
-    """Frames of a clip side by side, each with its time and what it shows."""
-    g, cell, body = Image.open(SRC / gif), 400, ""
-    for i, (k, note) in enumerate(frames):
-        g.seek(k)
-        f = g.convert("RGB").crop(box)
-        if turn:
-            f = f.rotate(turn, expand=True)
-        h = round((cell - 20) * f.height / f.width)
-        f = f.resize(((cell - 20) * 2, h * 2), Image.LANCZOS)
-        x = 10 + cell * i
-        body += f'<image href="{uri(f)}" x="{x}" y="10" width="{cell - 20}" height="{h}"/>'
-        body += text(x + 4, h + 50, f"{k * step:.1f} s", 28, ACCENT, 700) + text(x + 4, h + 84, note, 25)
-    svg(name, cell * len(frames), h + 104, body)
-
-
-ecg, spo2, m5, rpi = (photo(n) for n in ("ecg-device.jpeg", "spo2-device.jpeg", "m5stack.jpeg", "rpi.jpeg"))
+ecg, spo2, m5, rpi = (photo(n) for n in ("ecg-device.jpeg", "spo2-device.jpeg", "wearable-angle.jpeg", "rpi.jpeg"))
 screen = photo("platform.png")
 
 # Everything on one picture.
@@ -89,24 +73,26 @@ labelled("ecg-parts.jpg", ecg, (("ECG 3 Click (MAX30003)", 330, 90, 500, 380), (
                                 ("Elastic band", 1400, 700, 1400, 520)))
 labelled("spo2-parts.jpg", spo2, (("Finger goes here", 330, 780, 285, 520), ("Printed clip", 250, 220, 300, 425),
                                   ("Four wires", 720, 180, 700, 350), ("TTGO inside", 1200, 700, 1200, 480)))
-labelled("wearable-parts.jpg", m5, (("Link with the gateway", 1270, 110, 945, 232), ("What the model sees", 330, 110, 893, 312),
-                                    ("Acceleration, in g", 1370, 420, 1085, 345)))
+labelled("wearable-parts.jpg", photo("wearable-no-link.jpeg"), (("Link with the gateway", 1390, 130, 1092, 255),
+         ("What the model sees", 215, 200, 520, 325), ("Acceleration, in g", 1385, 640, 1085, 530)))
 labelled("raspberry-parts.jpg", rpi, (("Fan", 1150, 70, 880, 290), ("USB for the two boards", 290, 720, 520, 500),
                                       ("We may have a favourite OS", 1130, 800, 900, 530)))
 
-crop("ecg-boards.jpg", ecg, (270, 250, 730, 570))
-crop("electrode.jpg", ecg, (720, 300, 1600, 740))
-crop("finger-clip.jpg", spo2, (60, 320, 760, 640))
-crop("wearable-screen.jpg", m5, (520, 160, 1240, 580))
-g = Image.open(SRC / "spo2.gif")
-g.seek(149)
-crop("spo2-inside.jpg", g.convert("RGB"), (0, 60, 800, 400))
-
-strip("ecg-screen.png", "ecg.gif", (528, 138, 628, 198), ((0, "Logo"), (30, "First beat, no number"), (75, "Beats, still no number"), (135, "Now it trusts it: 106")))
-strip("spo2-screen.png", "spo2.gif", (65, 150, 118, 230), ((0, "Logo"), (60, "Settling, no number"), (91, "First estimate: 88"), (130, "Clean pulse: 98")), turn=-90)
+labelled("ecg-boards.jpg", photo("ecg-click.jpeg").crop((0, 330, 900, 1300)), (("MAX30003", 700, 190, 530, 310),
+         ("Electrode jack", 170, 60, 270, 220), ("Set to 3.3 V", 130, 660, 310, 775)))
+labelled("electrode-back.jpg", photo("electrode-back.jpeg").crop((400, 190, 1300, 740)), (("Conductive silver paint", 250, 70, 370, 250),
+         ("Snap stud", 780, 110, 485, 228)))
+crop("electrode-front.jpg", photo("electrode-front.jpeg"), (380, 180, 1280, 730), 900)
+for name in ("clip", "clip-off", "clip-on"):
+    photo(f"{name}.jpeg").save(HERE / f"finger-{name}.jpg", quality=90)
+photo("wearable-ok.jpeg").save(HERE / "wearable-screen.jpg", quality=90)
 
 # The dashboard, piece by piece.
 screen.crop((0, 553, 1208, 902)).save(HERE / "dashboard-spo2.png", optimize=True)
+
+for name, source, box in (("number-old", "screen-standby", (0, 600, 1208, 970)), ("number-gone", "screen-expired", (0, 600, 1208, 970)),
+                          ("driver-killed", "screen-driver-killed", (0, 57, 1900, 1080)), ("supervisor-log", "screen-log", (1220, 440, 1890, 1076))):
+    photo(f"{source}.png").crop(box).save(HERE / f"{name}.png", optimize=True)       # without the browser's own bar
 
 # Both curves with the beats marked. Positions were read from the pixels of the capture.
 GRID = (848 - 159) / 5                                           # pixels per second
@@ -128,6 +114,31 @@ for name, xs, top, peak in BEATS:
     y += 480
 svg("two-sensors-one-heart.png", 1560, 1030, body + text(30, 1008, "Seconds between beats, measured on the dashboard capture.", 24, MUTED))
 
+def clip(browser, name, video, box, rate=8):
+    """A whole clip cropped to the board: WebP for the repository, GIF for pages that need one."""
+    page, frames, full = browser.new_page(), [], []
+    data = base64.b64encode((SRC / video).read_bytes()).decode()
+    page.set_content(f'<video muted preload="auto" src="data:video/mp4;base64,{data}"></video>')
+    page.wait_for_function("document.querySelector('video').readyState >= 2")
+    length = page.evaluate("() => { const v = document.querySelector('video'); v.pause(); return v.duration; }")
+    for i in range(int(length * rate)):
+        data = page.evaluate("""async ([t, x, y, w, h]) => {
+            const v = document.querySelector('video'), c = document.createElement('canvas');
+            await new Promise(done => { v.onseeked = done; v.currentTime = t; });
+            c.width = w; c.height = h; c.getContext('2d').drawImage(v, x, y, w, h, 0, 0, w, h);
+            return c.toDataURL('image/png'); }""", [i / rate + 0.02, box[0], box[1], box[2] - box[0], box[3] - box[1]])
+        frame = Image.open(io.BytesIO(base64.b64decode(data.split(",")[1]))).convert("RGB")
+        full.append(frame)
+        if frames:                                               # camera noise stays out: only real changes are redrawn
+            change = ImageChops.difference(frame, frames[-1]).convert("L").filter(ImageFilter.MaxFilter(5)).point(lambda v: 255 * (v > 26))
+            frame = Image.composite(frame, frames[-1], change)
+        frames.append(frame)
+    full[0].save(HERE / f"{name}.webp", save_all=True, append_images=full[1:], duration=1000 // rate, loop=0, quality=72, method=6)
+    palette = frames[len(frames) // 8].quantize(255)
+    frames = [f.quantize(palette=palette, dither=Image.Dither.NONE) for f in frames]
+    frames[0].save(HERE / f"{name}.gif", save_all=True, append_images=frames[1:], duration=1000 // rate, loop=0, optimize=True)
+
+
 if __name__ == "__main__":
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
@@ -138,5 +149,7 @@ if __name__ == "__main__":
             page.wait_for_timeout(300)
             kind = {"type": "jpeg", "quality": 88} if name.endswith("jpg") else {}
             page.screenshot(path=str(HERE / name), **kind)
+        clip(b, "ecg-board", "ecg.mp4", (130, 60, 730, 470))
+        clip(b, "spo2-board", "spo2.mp4", (0, 80, 600, 460))
         b.close()
     print(len(jobs), "drawn", file=sys.stderr)

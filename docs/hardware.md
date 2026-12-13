@@ -30,6 +30,9 @@ The colours are the drawing's, not those of the cables inside the box. What each
 
 Power the click at 3.3 V, with its `PWR SEL` jumper on 3V3: the ESP32's pins are not 5 V tolerant.
 
+The electrodes are dry and reusable: a polished copper plate against the skin, conductive silver paint on its back, and
+a snap stud where the normal ECG cable clips on. An elastic band holds each one.
+
 The chip's own lead-off detector gave the opposite answer with dry copper electrodes, so contact and heart rate
 are judged from the signal itself ([`ecg_check.h`](../devices/ttgo-ecg/src/ecg_check.h)).
 
