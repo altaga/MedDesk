@@ -1,4 +1,7 @@
-/* Answers the same trivial request over a QNX native message channel and over a Unix domain socket. */
+/* Answers the same trivial request over a QNX native message channel and over a Unix domain socket.
+ * usage: codelab_server [fixed]
+ * With "fixed", the message channel is created with _NTO_CHF_FIXED_PRIORITY: the server then keeps its own
+ * priority instead of taking on the priority of whoever sends to it. */
 #include <errno.h>
 #include <pthread.h>
 #include <stdio.h>
@@ -33,7 +36,7 @@ static void *socket_server(void *arg)
     return NULL;
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
     static int listener;
     struct sockaddr_un a = { .sun_family = AF_UNIX };
@@ -44,7 +47,15 @@ int main(void)
         perror("socket");
         return 1;
     }
-    name_attach_t *attach = name_attach(NULL, NAME, 0);
+    dispatch_t *dpp = NULL;                         /* NULL: name_attach() creates an ordinary channel */
+    if (argc > 1 && !strcmp(argv[1], "fixed")) {
+        int chid = ChannelCreate(_NTO_CHF_FIXED_PRIORITY | _NTO_CHF_DISCONNECT | _NTO_CHF_COID_DISCONNECT);
+        if (chid == -1 || !(dpp = dispatch_create_channel(chid, 0))) {
+            perror("fixed-priority channel");
+            return 1;
+        }
+    }
+    name_attach_t *attach = name_attach(dpp, NAME, 0);
     if (!attach) {
         perror("name_attach");
         return 1;

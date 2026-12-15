@@ -24,14 +24,20 @@ Developers will learn how to:
 
 ![Native QNX IPC vs. Unix domain socket](5-codelab-message-vs-socket.png)
 
-In three experiments on our Raspberry Pi 5, the slowest native QNX message took 7–9 microseconds. Under the same
-workload the socket version waited more than 13 seconds: it completed one request, and only after the load ended.
+In four runs on our Raspberry Pi 5, the slowest native QNX message took 7–9 microseconds. Under the same workload
+the socket version waited more than 13 seconds: it completed one request, and only after the load ended. The fourth
+run was made by following the tutorial page step by step.
+
+The codelab is self-contained: three small C programs and one script, built on the target with its own `gcc`. Each
+step has a checkpoint and the output you should expect. Both exercises can be run as written and have measured answers.
+Raising the server to priority 25 rescues the socket (slowest call 0.25 ms). Creating the server's channel with
+`_NTO_CHF_FIXED_PRIORITY` turns inheritance off, and the message door starves too (13.6 s).
 
 The tutorial also documents two surprises we hit while developing MedDesk. One of them is how inherited priorities can
 weaken a supervisor's ability to detect failures.
 
-The codelab includes source code, build instructions, an automated experiment script, measured results and extra
-exercises. It turns a real engineering problem into a practical learning resource for QNX developers.
+The codelab includes source code, build instructions, an automated experiment script, measured results and two
+exercises with answers. It turns a real engineering problem into a practical learning resource for QNX developers.
 
 **[Start the 15-minute codelab →](https://github.com/altaga/MedDesk/blob/main/docs/codelab/README.md)**
 
@@ -90,8 +96,9 @@ What had to change for QNX:
 | `CMSG_ALIGN` is declared only for the QNX kernel | Define it on the command line |
 
 One script clones the pinned sources, applies the two patches and cross-compiles. TLS uses the OpenSSL 3 that ships
-with QNX. The patches live in this repository for now. Next step: propose the libjuice fix upstream in a form
-without OpenSSL, after testing it on the target.
+with QNX. For upstream libjuice we wrote a cleaner version of our fix, with no OpenSSL dependency. It reads `/dev/urandom` on QNX
+and links `libsocket`, without which libjuice's own tests do not link on QNX. Built on the Raspberry Pi with
+warnings as errors, it passes 23 of 23 libjuice tests.
 
 Measured on the Raspberry Pi 5: the channel opened in 80 ms with Chromium on the same LAN, 200 of 200 echoes came
 back, and the round trip was 3 ms median and 5.7 ms at the 95th percentile, over direct UDP.
