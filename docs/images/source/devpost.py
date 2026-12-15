@@ -1,10 +1,10 @@
 """Makes the four images of the Devpost story in docs/images/dev-img/.
 
-    python -B docs/images/source/devpost.py          # needs: pip install pillow playwright (uses the installed Chrome or Edge)
+    python -B docs/images/source/devpost.py [1-5 ...]   # all images, or only those numbered; needs: pip install pillow playwright (uses the installed Chrome or Edge)
 
 Only real material goes in: the photos next to this file, and dashboard captures from the 9 December run with the
 boards plugged in. Photos and captures are cropped and resized, never edited. Priorities come from
-services/system.example.conf, the 2 s heartbeat limit from services/supervisor.c, 0.433 ms from the supervisor log, 3.2–3.5 s (both USB instruments back) from docs/benchmarks.md.
+services/system.example.conf, the 2 s heartbeat limit from services/supervisor.c, 0.433 ms from the supervisor log, 3.2–3.5 s (both USB instruments back) from docs/benchmarks.md, the codelab runs from docs/codelab/README.md.
 """
 import base64
 import io
@@ -240,6 +240,87 @@ def recovery():
     return "4-usb-driver-recovery.png", W, H, page(W, H, body, css)
 
 
+# ---------------------------------------------------------------- 5. codelab: message against socket
+def codelab():
+    """Three runs from docs/codelab/README.md, Raspberry Pi 5, QNX 8.0. Worst call in ms, and calls made in 8 s."""
+    import math
+    runs = [(0.009, 13332), (0.007, 13119), (0.009, 13897)]
+    W, H = 1920, 1080
+    c = Svg()
+    c.text(60, 78, "One urgent client, one busy CPU, two ways to ask the same server", 40, INK, 600)
+    c.text(60, 120, "MedDesk codelab on a Raspberry Pi 5 with QNX 8.0. Same server, same request, same load: "
+                    "only the way the client calls changes.", 20, MUTED)
+
+    # ---- left: who runs
+    x0, y0 = 60, 200
+    c.text(x0, y0, "WHO RUNS WHILE THE LOAD RUNS", 15, DIM, 700)
+    ladder_top, step = y0 + 50, 150
+    rows = [(30, "codelab_client", "calls the server every millisecond", INK),
+            (20, "load", "8 threads that only compute, 15 s", AMBER),
+            (10, "codelab_server", "answers a one-byte request", INK)]
+    for i, (prio, name, sub, color) in enumerate(rows):
+        y = ladder_top + i * step
+        c.rect(x0, y, 92, 92, RAISED, BORDER, 10)
+        c.text(x0 + 46, y + 58, str(prio), 34, color, 700, "middle", True)
+        c.text(x0 + 116, y + 42, name, 24, color, 600, "start", name != "load")
+        c.text(x0 + 116, y + 72, sub, 17, MUTED)
+    c.text(x0, ladder_top + 3 * step + 6, "priority (higher runs first)", 15, DIM)
+    srv, cli = ladder_top + 2 * step + 46, ladder_top + 46
+    c.line([(560, srv), (560, cli + 14)], TEAL, 4)
+    c.text(586, (srv + cli) / 2 - 12, "MsgSend: the server", 19, TEAL, 600)
+    c.text(586, (srv + cli) / 2 + 14, "runs at 30, above the load", 19, TEAL, 600)
+    c.text(586, srv + 52, "Socket: the server stays at 10", 19, AMBER, 600)
+
+    # the two outcomes, side by side below the ladder
+    oy, ow, oh = ladder_top + 3 * step + 40, 400, 190
+    c.box(x0, oy, ow, oh, "MsgSend", ["The kernel knows which thread", "must answer, and runs it at the",
+                                      "client's priority: 30, above the load.", "", "Server inherits 10 → 30"],
+          fill=SURFACE, stroke=TEAL, color=TEAL)
+    c.box(x0 + ow + 30, oy, ow, oh, "Unix domain socket", ["A write names no thread, so the", "server stays at 10, under the load.",
+                                                           "The client waits for something", "less important than itself."],
+          fill=SURFACE, stroke=AMBER, color=AMBER)
+
+    # ---- right: measured worst call, log scale
+    gx, gy, gw = 1000, 260, 860
+    c.text(gx, 200, "SLOWEST CALL IN EACH RUN  ·  LOG SCALE", 15, DIM, 700)
+    for k, (color, name) in enumerate(((TEAL, "MsgSend"), (AMBER, "Unix domain socket"))):
+        lx = gx + 520 + k * 140
+        c.rect(lx, 186, 16, 16, color, color, 3)
+        c.text(lx + 24, 200, name, 16, MUTED)
+    lo, hi = -3, 5                                    # 0.001 ms .. 100 s
+    def px(ms):
+        return gx + 150 + (math.log10(ms) - lo) / (hi - lo) * (gw - 150)
+    axis_y = gy + 6 * 70 + 30
+    for e in range(lo, hi + 1):
+        x = px(10 ** e)
+        c.add(f'<line x1="{x}" y1="{gy - 10}" x2="{x}" y2="{axis_y}" stroke="{BORDER}" stroke-width="1"/>')
+        label = {-3: "1 µs", 0: "1 ms", 3: "1 s"}.get(e)
+        if label:
+            c.text(x, axis_y + 28, label, 16, MUTED, 400, "middle")
+    bar_h, base = 34, px(10 ** lo)
+    for i, (msg, sock) in enumerate(runs):
+        for j, (ms, color, text) in enumerate(((msg, TEAL, f"{msg * 1000:.0f} µs"),
+                                               (sock, AMBER, f"{sock / 1000:.1f} s"))):
+            y = gy + (2 * i + j) * 70
+            if j == 0:
+                c.text(gx, y + 24, f"Run {i + 1}", 18, INK, 600)
+            c.rect(base, y, px(ms) - base, bar_h, color, color, 4)
+            c.text(px(ms) + 12, y + 24, text, 19, color, 700, "start", True)
+
+    # call counts
+    ky = axis_y + 80
+    c.rect(gx, ky, 410, 150, SURFACE, TEAL, 10)
+    c.text(gx + 24, ky + 66, "4001", 52, TEAL, 700, "start", True)
+    c.text(gx + 24, ky + 108, "calls answered in 8 s, every run", 18, MUTED)
+    c.rect(gx + 450, ky, 410, 150, SURFACE, AMBER, 10)
+    c.text(gx + 474, ky + 66, "1", 52, AMBER, 700, "start", True)
+    c.text(gx + 474, ky + 108, "call, answered when the load ended", 18, MUTED)
+
+    c.text(60, 1040, "This shows one mechanism, priority inheritance, not that QNX is faster: on idle Unix sockets "
+                     "and pipes Linux was faster in our comparison.", 18, DIM)
+    return "5-codelab-message-vs-socket.png", W, H, page(W, H, c.svg(W, H))
+
+
 def render(jobs):
     from playwright.sync_api import sync_playwright
     OUT.mkdir(exist_ok=True)
@@ -266,4 +347,6 @@ def render(jobs):
 
 
 if __name__ == "__main__":
-    render([hero(), dashboard(), architecture(), recovery()])
+    import sys
+    jobs = {"1": hero, "2": dashboard, "3": architecture, "4": recovery, "5": codelab}
+    render([jobs[k]() for k in (sys.argv[1:] or jobs)])
