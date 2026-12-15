@@ -85,12 +85,13 @@ What had to change for QNX:
 
 | Problem | Fix |
 | --- | --- |
-| libjuice did not know QNX and drew ICE credentials from `rand()` | Use OpenSSL's `RAND_bytes`, and abort if it fails: ICE credentials must be unpredictable |
-| usrsctp declared `sockaddr_conn` without the BSD length byte, so `bind` failed with `EAFNOSUPPORT` | Add `__QNXNTO__` to the BSD branch and build with `-DHAVE_SCONN_LEN` |
+| libjuice has no source of system randomness on QNX, so it falls back to `random()` seeded from the clock, and ICE credentials become predictable | Our patch: use OpenSSL's `RAND_bytes`, and abort if it fails, because ICE credentials must be unpredictable. We found no upstream fix or proposal for this |
+| usrsctp declared `sockaddr_conn` without the BSD length byte, so `bind` failed with `EAFNOSUPPORT` | Add `__QNXNTO__` to the BSD branch and build with `-DHAVE_SCONN_LEN`. This fix was already proposed upstream in [sctplab/usrsctp#665](https://github.com/sctplab/usrsctp/pull/665) (2022, still open); we apply it and confirm it works on QNX 8.0 aarch64 |
 | `CMSG_ALIGN` is declared only for the QNX kernel | Define it on the command line |
 
 One script clones the pinned sources, applies the two patches and cross-compiles. TLS uses the OpenSSL 3 that ships
-with QNX.
+with QNX. The patches live in this repository for now. Next step: propose the libjuice fix upstream in a form
+without OpenSSL, after testing it on the target.
 
 Measured on the Raspberry Pi 5: the channel opened in 80 ms with Chromium on the same LAN, 200 of 200 echoes came
 back, and the round trip was 3 ms median and 5.7 ms at the 95th percentile, over direct UDP.
