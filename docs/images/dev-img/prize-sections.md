@@ -28,8 +28,9 @@ In four runs on our Raspberry Pi 5, the slowest native QNX message took 7–9 mi
 the socket version waited more than 13 seconds: it completed one request, and only after the load ended. The fourth
 run was made by following the tutorial page step by step.
 
-The codelab is self-contained: three small C programs and one script, built on the target with its own `gcc`. Each
-step has a checkpoint and the output you should expect. Both exercises can be run as written and have measured answers.
+The codelab is self-contained: three small C programs and one script, built on the target with its own `gcc`. It
+starts from a blank Raspberry Pi 5 (license, SDK, image, flashing, first SSH session) and explains each idea with a
+diagram. Each step has a checkpoint and a capture of the real terminal output from our board. Both exercises can be run as written and have measured answers.
 Raising the server to priority 25 rescues the socket (slowest call 0.25 ms). Creating the server's channel with
 `_NTO_CHF_FIXED_PRIORITY` turns inheritance off, and the message door starves too (13.6 s).
 
